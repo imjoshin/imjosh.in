@@ -39,9 +39,9 @@ export function MusicPeriodFilter({ period, periods, onChange }: { period: strin
     {year && <div className="music-year-filter" data-active={active}>
       <input id="music-history-year" className="music-year-slider" type="range" min={0} max={maximum} step="any" value={value} aria-label="Listening history year" aria-valuetext={year} onPointerDown={() => selectYear(value)} onChange={event => selectYear(Number(event.currentTarget.value))} onPointerUp={finishScrubbing} onPointerCancel={finishScrubbing} onKeyDown={onKeyDown} onKeyUp={finishScrubbing} onBlur={finishScrubbing} />
       <div aria-hidden="true" className="music-year-labels relative flex justify-between text-[12px] tabular-nums text-muted">
-        <span data-adjacent={active && index === 1 || undefined} className={active && index === 0 ? "text-white" : undefined}>{years[0]}</span>
-        {active && index > 0 && index < years.length - 1 && <span className="absolute -translate-x-1/2 text-white" style={{ left: `calc(${position * 100}% + ${9 - position * 18}px)` }}>{year}</span>}
-        <span data-adjacent={active && index === years.length - 2 || undefined} className={active && index === years.length - 1 ? "text-white" : undefined}>{years.length > 1 ? years.at(-1) : ""}</span>
+        <span data-adjacent={active && index === 1 || undefined} className={active && index === 0 ? "text-ink" : undefined}>{years[0]}</span>
+        {active && index > 0 && index < years.length - 1 && <span className="absolute -translate-x-1/2 text-ink" style={{ left: `calc(${position * 100}% + ${9 - position * 18}px)` }}>{year}</span>}
+        <span data-adjacent={active && index === years.length - 2 || undefined} className={active && index === years.length - 1 ? "text-ink" : undefined}>{years.length > 1 ? years.at(-1) : ""}</span>
       </div>
     </div>}
   </>;
