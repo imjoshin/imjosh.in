@@ -3,6 +3,7 @@ import { spotifyImage } from "@/lib/music/entity-links";
 import { musicPlaceholderStyle } from "@/lib/music/placeholder";
 import { MusicLink } from "./music-entity-link";
 import { MusicNumber } from "./music-motion";
+import { DirectionalLink } from "./navigation-motion";
 import "./music-recommendations.css";
 
 function Artwork({ image, name, className = "" }: { image: string | null; name: string; className?: string }) {
@@ -27,5 +28,6 @@ export function MusicRecommendations({ data }: { data: MusicRecommendationsDatas
   return <section data-analytics-view="artist_picks" data-analytics-period="6m" id="artist-picks" aria-labelledby="music-picks-title" className="music-picks">
     <div className="music-picks-heading"><div><p className="music-label">A few personal recommendations</p><h2 id="music-picks-title">Artists I think you<br className="music-picks-title-break" /> should <em>check out.</em></h2></div><p>My top five from the last six months.<br />One all-time favorite. Two recent favorites.</p></div>
     {artists.length ? <div className="music-picks-grid">{artists.map((artist, index) => <ArtistCard key={artist.key} artist={artist} rank={index + 1} />)}</div> : <p className="panel rounded-[20px] p-6 text-muted">A few recommendations are on the way as the listening collection updates.</p>}
+    <div className="mt-7"><DirectionalLink href="/music/artists/" className="inline-block text-[14px] text-muted transition-colors hover:text-accent" data-analytics-item-slot="artist_search">Curious if I've ever listened to an artist?</DirectionalLink></div>
   </section>;
 }

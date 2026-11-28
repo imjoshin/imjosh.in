@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
-    "build": "npm run music:prepare && npm run generate:social && next build && node scripts/finalize-export.mjs",
+    "build": "npm run music:prepare && npm run generate:social && node scripts/build-next.mjs && node scripts/finalize-export.mjs",
     "generate:social": "node scripts/generate-social.mjs",
     "start": "serve out",
     "typecheck": "tsc --noEmit",
@@ -35,6 +35,7 @@
     "@netlify/functions": "6.1.2",
     "csv-parse": "7.0.3",
     "fflate": "0.8.3",
+    "fuse.js": "7.5.0",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1"

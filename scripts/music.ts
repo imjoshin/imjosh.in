@@ -69,10 +69,16 @@ async function browserFiles() {
   const targetRoot = resolve("public/music"), target = localStore(targetRoot);
   const manifest = await readJson<MusicManifest>(localPublic, "manifest.json"); if (!manifest) return;
   const files = new Set(Object.values(manifest.files));
-  for (const file of files) { const bytes = await localPublic.get(file); if (!bytes) throw new Error(`Missing local summary: ${file}`); await target.set(file, bytes); }
-  await writeJson(target, "manifest.json", manifest);
+  async function mirror(file: string, bytes: Uint8Array) {
+    const saved = await target.get(file);
+    // Immutable payloads are usually already present. Avoid rewriting files a
+    // local preview may have open, particularly with Windows sharing locks.
+    if (!saved || !Buffer.from(saved).equals(Buffer.from(bytes))) await target.set(file, bytes);
+  }
+  for (const file of files) { const bytes = await localPublic.get(file); if (!bytes) throw new Error(`Missing local summary: ${file}`); await mirror(file, bytes); }
+  await mirror("manifest.json", Buffer.from(JSON.stringify(manifest)));
   const playback = await savedMusicPlayback(localPublic);
-  if (playback) await writeJson(target, "playback.json", playback);
+  if (playback) await mirror("playback.json", Buffer.from(JSON.stringify(playback)));
   // Remove only obsolete generated payloads from the public mirror, never private originals.
   const datasetRoot = join(targetRoot, "datasets");
   for (const entry of await readdir(datasetRoot, { withFileTypes: true }).catch(() => [])) {

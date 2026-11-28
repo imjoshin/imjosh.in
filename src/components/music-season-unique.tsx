@@ -67,7 +67,7 @@ export function MusicSeasonUnique({ data, period, loading }: { data: MusicDatase
               <thead><tr><th scope="col" colSpan={2}>Artist</th><th scope="col">Plays</th></tr></thead>
               <tbody>{season!.artists.map((artist, rank) => <tr key={artist.key} data-analytics-item-rank={rank + 1}>
                 <td className="music-season-rank">{String(rank + 1).padStart(2, "0")}</td>
-                <th scope="row"><MusicLink entity={{ kind: "artist", name: artist.name, url: artist.url, image: artist.image }} className="block truncate">{artist.name}</MusicLink></th>
+                <th scope="row"><MusicLink entity={{ kind: "artist", name: artist.name, url: artist.url, image: artist.image }} className="block w-fit max-w-full truncate">{artist.name}</MusicLink></th>
                 <td className="music-season-plays">{number.format(artist.plays)}</td>
               </tr>)}{!season!.artists.length && <tr><td colSpan={3} className="music-season-empty">No distinct seasonal favorites yet.</td></tr>}</tbody>
             </table>}

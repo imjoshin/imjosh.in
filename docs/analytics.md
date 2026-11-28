@@ -29,6 +29,8 @@ Custom definitions are event-scoped. `interaction_count` is a custom metric with
 | `music_item_hover` | A pointer stays over a music link, soundtrack legend entry, or playlist for 750 ms. Records the item and its source context. Quick passes, touch input, hidden tabs, and exiting rows do not count. Repeated hovers of the same context are limited to once per ten seconds. |
 | `music_details_view` | A music detail card remains visible for 750 ms. Carries its original source context through the body portal, including `item_type`, `item_name`, `item_artists`, `item_rank`, `item_slot`, `item_group`, `section`, `chart`, `period`, `metric`, and `bucket` where applicable. `method` distinguishes hover, keyboard, touch, and click. The same ten-second repeat limit applies per complete context. |
 | `music_period_change` | Choosing a history preset or year, with `period` and `method`. |
+| `music_search` | A nonempty artist search settles for 500 ms in a visible tab. Includes `section=artist_search`, `metric=artists`, `period=all`, and `method=input`. No typed query, query length, or search terms are sent. Restored state and index refreshes do not trigger it. |
+| `music_list_expand` | Activating Show more in the artist directory, with the section, metric, `period=all`, input method, and `item_group`. Profile favorites now scroll through up to 100 entries and do not send expansion events. |
 | `music_ranking_change`, `music_metric_change` | Changing favorites or soundtrack metric, with `metric`, `period`, and `chart` for the soundtrack. |
 | `music_drilldown` | Opening songs from a soundtrack line, legend, tooltip, or the balance chart’s top-twenty disclosure. Includes `chart`, `metric`, `period`, public `item_name`, and selected `bucket` (or `all`; `top_20` for the disclosure). |
 | `now_playing_dismiss` | Dismissing the current playback toast. Playback polling itself is not a visitor action. |
@@ -61,6 +63,10 @@ The source section is retained when a card is rendered directly under `body`, so
 | --- | --- |
 | `featured_music` | The large featured song |
 | `artist_picks` | Artist recommendations and their all-time/recent song picks |
+| `artist_search`, `artist_results` | The local artist directory, with `item_group=top_artists` or `search_results` and the displayed result position |
+| `artist_profile`, `artist_overview`, `artist_tracks`, `artist_albums`, `artist_milestones` | Lifetime artist details, with selected artist context; recording links override item fields with their actual public recording metadata |
+| `artist_years`, `artist_song_concentration` | Lifetime artist charts and the combined song-concentration interpretation, including the whole-discography bar and albums with at least five distinct recorded tracks; the shared listening curve inherits the selected artist |
+| `artist_soundtrack` | Top-100 artist catalog timeline. Soundtrack metric changes use `music_metric_change`; pinning a recording uses `music_drilldown`. `item_group` retains the source profile ID (plus the concentration segment when relevant), while recording links carry their own names, credits, and displayed ranks. Monthly inspections carry `bucket=YYYY-MM`. Historical `artist_album_concentration` events came from the former separate album chart, now combined under `artist_song_concentration`; `artist_patterns` / `artist_week` came from the removed profile rhythm charts, and `artist_discovery` / `artist_repetition` from the removed “Getting to know the catalog” section. |
 | `heavy_rotation` | Spotify's current rotation |
 | `recent_tracks` | The recent track strip |
 | `artist_history` | Artist names and seasonal heatmap inspections |

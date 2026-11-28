@@ -17,6 +17,7 @@ import { artistGenreKey, normalizeArtistGenres, parseArtistGenreCatalog, resolve
 import { ARTIST_IMAGES_FILE, type ArtistImages } from "./artist-images.ts";
 import { spotifyImage } from "../../src/lib/music/entity-links.ts";
 import { nextHistoryRefreshAt } from "./history-fingerprint.ts";
+import { aggregateArtistProfiles, artistProfileId } from "../../src/lib/music/artist-profiles.ts";
 
 export async function publishMusic(privateStore: MusicStore, publicStore: MusicStore, now = new Date(), artistGenreCatalog: ArtistGenreCatalog = parseArtistGenreCatalog(savedArtistGenres)) {
   const excluded = await readJson<Record<string, { reason: string; excludedAt: string }>>(privateStore, "catalog/excluded-imports.json") || {};
@@ -100,6 +101,18 @@ export async function publishMusic(privateStore: MusicStore, publicStore: MusicS
   if (playback.track) favorites.push({ kind: "track", ...playback.track });
   favorites.push(...playback.recentTracks!.map(track => ({ kind: "track" as const, ...track })));
   const entities = aggregateEntities(verifiedRows, favorites, entityMetadata, now);
+  for (const entity of Object.values(entities.entities)) if (entity.kind === "artist" && entity.plays > 0) entity.profileId = artistProfileId(entity.name);
+  const artistProfiles = aggregateArtistProfiles(verifiedRows, entities.entities, genres, now);
+  // Profile payloads have no per-run timestamp: unchanged content needs no read or write.
+  const profileEntries = Object.entries(artistProfiles.profiles);
+  for (let offset = 0; offset < profileEntries.length; offset += 8) {
+    await Promise.all(profileEntries.slice(offset, offset + 8).map(async ([id, profile]) => {
+      const file = `datasets/${digest(JSON.stringify(profile)).slice(0, 24)}.json`;
+      if (previous?.files[`artist/${id}`] !== file) await writeJson(publicStore, file, profile);
+      manifest.files[`artist/${id}`] = file;
+    }));
+  }
+  await immutable("artists", artistProfiles.directory);
   const recommendations = aggregateRecommendations(verifiedRows, now);
   for (const artist of recommendations.artists) {
     const entity = entities.entities[musicEntityKey("artist", artist.name)];

@@ -25,7 +25,8 @@ const colors = [
   "light-dark(#8650ad, #cc9fe8)",
   "light-dark(#606f86, #b7c8de)",
 ];
-const color = (index: number) => colors[index % colors.length];
+export const soundtrackColor = (index: number) => colors[index % colors.length];
+const color = soundtrackColor;
 const dash = (index: number) => {
   // Give the highest totals every solid color before introducing dash patterns.
   const group = Math.floor(index / colors.length);
@@ -37,7 +38,7 @@ interface PlotSeries { key: string; source: SoundtrackSeries; points: MusicChart
 interface Inspection { keys: string[]; x: number }
 interface PointInput { clientX: number; clientY: number; target: EventTarget | null }
 
-function SoundtrackLine({ item, phase, selectedTime, highlighted, dimmed, frames }: { item: PlotSeries; phase: "present" | "enter" | "exit"; selectedTime: number; highlighted: boolean; dimmed: boolean; frames: Map<string, MusicChartPoint[]> }) {
+export function SoundtrackLine({ item, phase, selectedTime, highlighted, dimmed, frames }: { item: PlotSeries; phase: "present" | "enter" | "exit"; selectedTime: number; highlighted: boolean; dimmed: boolean; frames: Map<string, MusicChartPoint[]> }) {
   const points = useMusicLineMotion(phase === "exit" ? [] : item.points, 290, phase === "enter");
   useLayoutEffect(() => { frames.set(item.key, points); return () => { frames.delete(item.key); }; }, [frames, item.key, points]);
   const path = musicLinePath(points);

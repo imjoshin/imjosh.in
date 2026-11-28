@@ -49,6 +49,17 @@ test("input methods and recording artists distinguish otherwise identical item n
   for (const rank of ["", "0", "-1", "2.5", "NaN", "Infinity"]) assert.equal(analyticsContext(node({ "data-analytics-item-rank": rank })).item_rank, undefined);
 });
 
+test("artist profiles and internal detail links retain selected artist and source context", () => {
+  const profile = node({ "data-analytics-item-type": "artist", "data-analytics-item-name": "Artist", "data-analytics-item-artists": "Artist", "data-analytics-period": "all" });
+  const chart = node({ "data-analytics-chart": "artist_years", "data-analytics-metric": "plays" }, profile);
+  assert.equal(analyticsContext(chart).item_name, "Artist");
+  const recording = musicInspectionContext(node({ "data-analytics-view": "artist_tracks", "data-analytics-item-rank": 3 }, profile), { kind: "track", name: "Song", artists: ["Artist", "Guest"] }, "keyboard");
+  const captured = analyticsContext(node(analyticsDataAttributes(recording)));
+  assert.equal(captured.item_name, "Song"); assert.equal(captured.item_artists, "Artist, Guest"); assert.equal(captured.section, "artist_tracks"); assert.equal(captured.item_rank, 3);
+  const detail = node({ "data-analytics-item-slot": "artist_profile" }, node(analyticsDataAttributes({ ...recording, item_type: "artist", item_name: "Guest", item_artists: "Guest" })));
+  assert.equal(analyticsContext(detail).item_slot, "artist_profile"); assert.equal(analyticsContext(detail).section, "artist_tracks");
+});
+
 test("average-time tooltips inherit their chart, displayed period, hour, and input method", () => {
   const chart = node({ "data-analytics-section": "hourly", "data-analytics-chart": "hourly", "data-analytics-metric": "average_listening_time", "data-analytics-period": "30d" });
   const surface = node({ "data-analytics-method": "keyboard" }, chart);
@@ -83,4 +94,22 @@ test("concentration song portals retain their segment and displayed period indep
     item_type: "track", item_name: "Song", item_artists: "Artist, Guest", method: "keyboard",
   });
   assert.equal(analyticsContext(node({ "data-analytics-bucket": "Monday:09" }, node({ "data-analytics-chart": "weekly_rhythm", "data-analytics-metric": "average_plays", "data-analytics-period": "30d" }))).bucket, "Monday:09");
+});
+
+test("artist catalog inspections preserve source profile, recording, month, and album segment", () => {
+  const profile = node({ "data-analytics-item-type": "artist", "data-analytics-item-name": "Artist", "data-analytics-period": "all" });
+  const chart = node({ "data-analytics-section": "artist_soundtrack", "data-analytics-chart": "artist_soundtrack", "data-analytics-metric": "albums", "data-analytics-item-group": "profile-id" }, profile);
+  const source = node({ "data-analytics-bucket": "2026-11", "data-analytics-item-rank": 2 }, chart);
+  const captured = musicInspectionContext(source, { kind: "album", name: "Record", artists: ["Artist"] }, "keyboard");
+  assert.deepEqual(analyticsContext(node(analyticsDataAttributes(captured))), {
+    section: "artist_soundtrack", chart: "artist_soundtrack", metric: "albums", period: "all", item_group: "profile-id", bucket: "2026-11", item_rank: 2,
+    item_type: "album", item_name: "Record", item_artists: "Artist", method: "keyboard",
+  });
+  const album = node({ "data-analytics-chart": "artist_song_concentration", "data-analytics-section": "artist_song_concentration", "data-analytics-metric": "track_share", "data-analytics-item-group": "profile-id:next_four", "data-analytics-bucket": "album-key:1" }, profile);
+  const song = musicInspectionContext(album, { kind: "track", name: "Song", artists: ["Artist", "Guest"] }, "touch");
+  const portal = analyticsContext(node(analyticsDataAttributes(song)));
+  assert.equal(portal.item_group, "profile-id:next_four");
+  assert.equal(portal.bucket, "album-key:1");
+  assert.equal(portal.item_name, "Song");
+  assert.equal(portal.item_artists, "Artist, Guest");
 });

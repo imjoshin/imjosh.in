@@ -25,9 +25,10 @@
 .music-week-scale { display: flex; gap: 4px; align-items: center; color: var(--mute); font-size: 12px; }
 .music-week-scale span { margin-inline: 4px; }
 .music-week-scale i { width: 12px; height: 12px; border-radius: 2px; background: var(--acc); }
-.music-depth-rows { display: grid; gap: 15px; }
+.music-depth-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 15px; }
+.music-depth-rows > li { min-width: 0; }
 .music-depth-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14px; }
-.music-depth-label > span { color: var(--mute); font-size: 12px; text-align: right; }
+.music-depth-label > span { flex: none; color: var(--mute); font-size: 12px; text-align: right; }
 .music-depth-bar { display: flex; width: 100%; min-width: 0; }
 .music-depth-bar button { display: grid; flex: none; min-height: 30px; align-items: center; border-radius: 3px; }
 .music-depth-bar button > span { display: block; height: 15px; background: var(--depth-color); opacity: .65; transition: opacity .18s, filter .18s; }
@@ -38,3 +39,5 @@
 .music-depth-bar button:disabled { pointer-events: none; }
 @media (max-width: 639px) { .music-share-surface > svg { height: 220px; } .music-insight-legend { gap: 8px 12px; font-size: 12px; } .music-depth-label { align-items: start; } .music-depth-label > span { max-width: 125px; } }
 @media (prefers-reduced-motion: reduce) { .music-week-cell::before, .music-depth-bar button > span { transition: none; } }
+
+.music-depth-name { display: block; width: fit-content; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

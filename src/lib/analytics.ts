@@ -3,6 +3,7 @@ export type AnalyticsEvent =
   | "page_view" | "navigation_click" | "outbound_click" | "social_click" | "scroll_depth"
   | "section_view" | "chart_view" | "chart_inspect" | "music_item_hover" | "music_details_view"
   | "music_period_change" | "music_ranking_change" | "music_metric_change" | "music_drilldown"
+  | "music_search" | "music_list_expand"
   | "now_playing_dismiss" | "theme_change" | "menu_open" | "uses_period_change" | "gear_details_view"
   | "resume_print" | "blob_burst" | "blob_gravity_grab" | "pew_mode_enable" | "pew_mode_disable"
   | "pew_shot" | "pew_hit";
@@ -20,6 +21,8 @@ const routeTitles: Record<string, string> = {
   "/projects": "Projects | Josh Johnson",
   "/uses": "Uses | Josh Johnson",
   "/music": "Music | Josh Johnson",
+  "/music/artists": "Artists | Josh Johnson",
+  "/music/artist": "Artist listening history | Josh Johnson",
   "/resume": "Resume | Josh Johnson",
 };
 export function analyticsEnabled(id: string | undefined, hostname: string, production: boolean, debug: boolean, optedOut: boolean) {

@@ -52,6 +52,7 @@ export interface MusicEntityRef {
   image?: string | null;
 }
 export interface MusicEntity extends MusicEntityRef {
+  profileId?: string;
   key: string;
   plays: number;
   firstListen: string | null;
@@ -68,6 +69,56 @@ export interface MusicEntityDataset {
   generatedAt: string;
   timezone: string;
   entities: Record<string, MusicEntity>;
+}
+
+export interface MusicArtistSummary {
+  id: string;
+  name: string;
+  genres: string[];
+  image: string | null;
+  url: string | null;
+  plays: number;
+  rank: number;
+}
+export interface MusicArtistDirectory {
+  version: 1;
+  timezone: string;
+  totalPlays: number;
+  artists: MusicArtistSummary[];
+}
+export interface MusicArtistRecording extends RankedMusic { tracks: number }
+export interface MusicArtistCatalog {
+  tracks: Record<string, Record<string, number>>;
+  albums: Record<string, { months: Record<string, number>; tracks: { key: string; plays: number }[] }>;
+}
+/** Content-addressed lifetime aggregates. The manifest supplies the collection date. */
+export interface MusicArtistProfile {
+  version: 1;
+  id: string;
+  timezone: string;
+  plays: number;
+  msPlayed: number;
+  durationKnown: number;
+  firstListen: string;
+  lastListen: string;
+  tracks: MusicArtistRecording[];
+  albums: MusicArtistRecording[];
+  months: { key: string; plays: number; msPlayed: number; newTracks: number; distinctTracks: number }[];
+  years: { key: string; plays: number; firstPlays: number; repeatPlays: number }[];
+  weekdays: number[];
+  hours: number[];
+  weekdaysMsPlayed: number[];
+  hoursMsPlayed: number[];
+  weekdaysDurationKnown: number[];
+  hoursDurationKnown: number[];
+  week: number[][];
+  activeDays: number;
+  activeYears: number;
+  longestStreak: { days: number; start: string; end: string };
+  busiestDay: { date: string; plays: number };
+  entities: Record<string, MusicEntity>;
+  /** Detailed recording history for the current lifetime top 100 artists. */
+  catalog?: MusicArtistCatalog;
 }
 
 export interface MusicListeningTime {

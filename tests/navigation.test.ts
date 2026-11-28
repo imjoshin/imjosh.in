@@ -11,4 +11,8 @@ test("page motion follows Home, Projects, Uses, Music, Resume order in both dire
   }
   assert.equal(pageDirection("/uses/?month=2020-04", "/uses"), "none");
   assert.equal(pageDirection("/missing", "/"), "back");
+  assert.equal(pageDirection("/music/", "/music/artists/"), "forward");
+  assert.equal(pageDirection("/music/artists/", "/music/artist/?id=abc"), "forward");
+  assert.equal(pageDirection("/music/artist/?id=abc", "/music/artists/"), "back");
+  assert.equal(pageDirection("/music/artist/?id=abc", "/resume/"), "forward");
 });
