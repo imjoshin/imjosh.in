@@ -52,7 +52,7 @@ function Rotation({ items }: { items: RankedMusic[] }) {
 
 interface Props { initialManifest: MusicManifest | null; initialData: MusicDataset | null; initialSpotify: SpotifySnapshot | null; initialSoundtrack: MusicSoundtrackDataset | null; initialArtistHistory: MusicArtistHistoryDataset | null; initialRecommendations: MusicRecommendationsDataset | null; initialRecentTracks: MusicRecentTrack[] }
 export function MusicExplorer({ initialManifest, initialData, initialSpotify, initialSoundtrack, initialArtistHistory, initialRecommendations, initialRecentTracks }: Props) {
-  const [period, setPeriod] = useState("30d");
+  const [period, setPeriod] = useState("365d");
   const [pendingChart, setPendingChart] = useState<"favorites" | null>(null);
   const [tab, setTab] = useState<"tracks" | "artists" | "albums">("tracks");
   const { manifest, data, spotify, soundtrack, artistHistory, recommendations, error, loading, api, ready } = useMusicCollection({ manifest: initialManifest, data: initialData, spotify: initialSpotify, soundtrack: initialSoundtrack, artistHistory: initialArtistHistory, recommendations: initialRecommendations }, period);
@@ -88,7 +88,7 @@ export function MusicExplorer({ initialManifest, initialData, initialSpotify, in
   }, [headerHeight]);
   useEffect(() => {
     const applyLocation = () => {
-      const query = new URLSearchParams(location.search); setPeriod(query.get("period") || "30d");
+      const query = new URLSearchParams(location.search); setPeriod(query.get("period") || "365d");
       setPendingChart(query.get("chart") === "favorites" ? "favorites" : null);
       if (query.has("platform")) { query.delete("platform"); history.replaceState(history.state, "", `${location.pathname}${query.size ? `?${query}` : ""}${location.hash}`); }
     };
@@ -96,7 +96,7 @@ export function MusicExplorer({ initialManifest, initialData, initialSpotify, in
     return () => removeEventListener("popstate", applyLocation);
   }, []);
   // A static build can have a placeholder manifest without historical years. Validate against the live collection.
-  useEffect(() => { if (ready && manifest && !manifest.periods.includes(period)) setPeriod("30d"); }, [manifest, period, ready]);
+  useEffect(() => { if (ready && manifest && !manifest.periods.includes(period)) setPeriod("365d"); }, [manifest, period, ready]);
   useEffect(() => {
     if (pendingChart !== "favorites" || !ready || data?.period !== period || headerHeight === null) return;
     let cancelled = false, frame = 0;

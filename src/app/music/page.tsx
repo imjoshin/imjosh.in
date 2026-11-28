@@ -11,9 +11,9 @@ async function saved<T>(file: string): Promise<T | null> {
 }
 export default async function MusicPage() {
   const manifest = await saved<MusicManifest>("manifest.json");
-  const data = manifest?.files["all/30d"] ? await saved<MusicDataset>(manifest.files["all/30d"]) : null;
+  const data = manifest?.files["all/365d"] ? await saved<MusicDataset>(manifest.files["all/365d"]) : null;
   const spotify = manifest?.files.spotify ? await saved<SpotifySnapshot>(manifest.files.spotify) : null;
-  const soundtrack = manifest?.files["all/soundtrack/30d"] ? await saved<MusicSoundtrackDataset>(manifest.files["all/soundtrack/30d"]) : null;
+  const soundtrack = manifest?.files["all/soundtrack/365d"] ? await saved<MusicSoundtrackDataset>(manifest.files["all/soundtrack/365d"]) : null;
   const artistHistory = manifest?.files["artist-history"] ? await saved<MusicArtistHistoryDataset>(manifest.files["artist-history"]) : null;
   const recommendations = manifest?.files.recommendations ? await saved<MusicRecommendationsDataset>(manifest.files.recommendations) : null;
   const playback = await saved<MusicPlaybackSnapshot>("playback.json");

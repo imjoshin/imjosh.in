@@ -6,7 +6,7 @@ export type MusicJsonReader = <T>(file: string, signal: AbortSignal) => Promise<
 export async function readMusicCollection(read: MusicJsonReader, period: string, signal: AbortSignal, cache: Map<string, unknown>, savedManifest?: MusicManifest | null): Promise<MusicCollection> {
   const manifest = savedManifest || await read<MusicManifest>("manifest.json", signal);
   if (manifest.version !== 1 || !manifest.files || !Array.isArray(manifest.periods)) throw new Error("Unsupported music collection");
-  const selected = manifest.periods.includes(period) ? period : "30d";
+  const selected = manifest.periods.includes(period) ? period : "365d";
   const file = manifest.files[`all/${selected}`];
   if (!file) throw new Error("Listening history is unavailable");
   async function load<T>(filename?: string): Promise<T | null> {
