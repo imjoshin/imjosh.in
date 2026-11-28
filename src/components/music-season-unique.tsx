@@ -1,5 +1,5 @@
 import type { MusicDataset, MusicSeason } from "@/lib/music/types";
-import { musicSeasons } from "@/lib/music/seasons";
+import { musicSeasonArtistLimit, musicSeasonArtistStep, musicSeasons } from "@/lib/music/seasons";
 import { MusicLink } from "./music-entity-link";
 import "./music-season-unique.css";
 
@@ -41,7 +41,7 @@ export function MusicSeasonUnique({ data, period, loading }: { data: MusicDatase
       <div><p className="music-label">A change in the air</p><h2 id="season-unique-title" className="mt-2 font-display text-[clamp(36px,4vw,48px)] leading-none">Season <em className="text-accent">unique.</em></h2></div>
       <p className="text-[14px] text-muted">{range}</p>
     </div>
-    <p className="mb-6 max-w-[72ch] text-[14px] leading-relaxed text-muted">Up to five favorites unique to each season’s top 20, with no appearances in another season’s top 20 for {/^\d{4}$/.test(displayedPeriod) ? "that year" : "this period"}. Winter starts in December of the previous year.</p>
+    <p className="mb-6 max-w-[72ch] text-[14px] leading-relaxed text-muted">Up to five distinct favorites per season, starting with the top {musicSeasonArtistStep} and looking as deep as the top {musicSeasonArtistLimit} when needed. Each artist appears in only one season for {/^\d{4}$/.test(displayedPeriod) ? "that year" : "this period"}. Winter starts in December of the previous year.</p>
     <div className="music-season-grid">
       {musicSeasons.map(({ key, name, months }, index) => {
         const season = data?.stats.seasonUnique?.find(season => season.season === key);
@@ -63,14 +63,14 @@ export function MusicSeasonUnique({ data, period, loading }: { data: MusicDatase
               </div>
               <div className="music-season-status" id={`season-${key}-status`}><p>{message}</p><p>{help}</p></div>
             </> : <table className="music-season-table">
-              <caption className="sr-only">{name} artists, {range}, unique to this season’s top 20</caption>
+              <caption className="sr-only">{name} seasonal favorites, {range}, with no artists repeated across seasons</caption>
               <colgroup><col style={{ width: 26 }} /><col /><col style={{ width: 54 }} /></colgroup>
               <thead><tr><th scope="col" colSpan={2}>Artist</th><th scope="col">Plays</th></tr></thead>
               <tbody>{season!.artists.map((artist, rank) => <tr key={artist.key} data-analytics-item-rank={rank + 1}>
                 <td className="music-season-rank">{String(rank + 1).padStart(2, "0")}</td>
                 <th scope="row"><MusicLink entity={{ kind: "artist", name: artist.name, url: artist.url, image: artist.image }} className="block truncate">{artist.name}</MusicLink></th>
                 <td className="music-season-plays">{number.format(artist.plays)}</td>
-              </tr>)}{!season!.artists.length && <tr><td colSpan={3} className="music-season-empty">No artists unique to this season’s top 20.</td></tr>}</tbody>
+              </tr>)}{!season!.artists.length && <tr><td colSpan={3} className="music-season-empty">No distinct seasonal favorites yet.</td></tr>}</tbody>
             </table>}
           </div>
         </article>;

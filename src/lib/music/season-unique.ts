@@ -1,6 +1,6 @@
 import type { Listen, MusicSeasonUnique } from "./types.ts";
 import { artistGenreKey } from "./artist-genres.ts";
-import { musicSeasonAt, musicSeasons } from "./seasons.ts";
+import { musicSeasonArtistLimit, musicSeasonArtistStep, musicSeasonAt, musicSeasons } from "./seasons.ts";
 
 /** Receives only approved, deduplicated listens for one platform. Never publishes events. */
 export function aggregateSeasonUnique(listens: Listen[], period: string, now: Date, timezone: string, calendar: ReadonlyMap<string, { year: string; month: string }>): MusicSeasonUnique[] {
@@ -30,14 +30,32 @@ export function aggregateSeasonUnique(listens: Listen[], period: string, now: Da
       counts[bucket.season].set(key, artist);
     }
   }
-  // Compare complete top twenties before choosing the five displayed artists.
-  // An unfinished season still contributes its recorded ranking to the comparison.
   const leaders = counts.map(artists => [...artists.values()]
     .sort((a, b) => b.plays - a.plays || b.msPlayed - a.msPlayed || a.key.localeCompare(b.key))
-    .slice(0, 20));
-  const appearances = new Map<string, number>();
-  for (const artists of leaders) for (const { key } of artists) appearances.set(key, (appearances.get(key) || 0) + 1);
-  return seasons.map((season, index) => ({ ...season, artists: season.status !== "ready" ? [] : leaders[index]
-    .filter(artist => appearances.get(artist.key) === 1)
-    .slice(0, 5).map(({ key, name, plays }) => ({ key, name, plays, url: null, image: null })) }));
+    .slice(0, musicSeasonArtistLimit));
+  const selected: typeof leaders = leaders.map(() => []);
+  const claimed = new Set<string>();
+  for (let depth = musicSeasonArtistStep; depth <= musicSeasonArtistLimit; depth += musicSeasonArtistStep) {
+    // Pick each round together so season order cannot decide who gets an artist.
+    // Completed seasons reserve only their five picks; keep earlier picks locked.
+    // Unfinished calendar seasons participate too, while their cards stay disabled.
+    let completed: boolean;
+    do {
+      const candidates = leaders.map(artists => new Set(artists.slice(0, depth).map(artist => artist.key)));
+      const additions = leaders.map((artists, index) => artists.slice(0, depth)
+        .filter(artist => !claimed.has(artist.key) && candidates.every((other, peer) => peer === index || selected[peer].length === 5 || !other.has(artist.key)))
+        .slice(0, 5 - selected[index].length));
+      completed = false;
+      additions.forEach((artists, index) => {
+        if (artists.length && selected[index].length + artists.length === 5) completed = true;
+        selected[index].push(...artists);
+        artists.forEach(artist => claimed.add(artist.key));
+      });
+      // A newly completed season can unlock candidates at this same depth.
+    } while (completed);
+    if (selected.every(artists => artists.length === 5)) break;
+  }
+  return seasons.map((season, index) => ({ ...season, artists: season.status !== "ready" ? [] : selected[index]
+    .sort((a, b) => b.plays - a.plays || b.msPlayed - a.msPlayed || a.key.localeCompare(b.key))
+    .map(({ key, name, plays }) => ({ key, name, plays, url: null, image: null })) }));
 }

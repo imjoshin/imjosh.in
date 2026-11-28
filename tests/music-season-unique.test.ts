@@ -14,40 +14,73 @@ function plays(count: number, name: string, date: string, genres = ["indie pop"]
 const favorites = () => Array.from({ length: 5 }, (_, index) => plays(100 + index, `Lifetime ${index}`, "2020-01-15T12:00:00Z")).flat();
 const seasonal = (rows: Listen[], period = "all", at = now) => aggregateMusic(rows, at).datasets[`all/${period}`].stats.seasonUnique!;
 
-test("season unique removes top-twenty overlaps within the selected period and keeps eligible lifetime favorites", () => {
+test("completed seasons keep five distinctive picks and release the rest of their history for other seasons", () => {
   const rows = [...favorites(), ...plays(10, "Returning", "2025-04-01T12:00:00Z"), ...plays(11, "Returning", "2026-04-01T12:00:00Z"), ...plays(2, "Returning", "2026-07-01T12:00:00Z"),
     ...Array.from({ length: 8 }, (_, index) => plays(9 - index, `Spring ${index}`, "2026-04-01T12:00:00Z")).flat()];
   const before = JSON.stringify(rows), all = seasonal(rows);
   assert.deepEqual(all.map(s => s.season), ["winter", "spring", "summer", "autumn"]);
   assert.deepEqual(all[1].artists.map(a => [a.name, a.plays]), [["Spring 0", 9], ["Spring 1", 8], ["Spring 2", 7], ["Spring 3", 6], ["Spring 4", 5]]);
-  assert.deepEqual(all[2].artists, []);
+  assert.deepEqual(all[2].artists.map(a => [a.name, a.plays]), [["Returning", 2]]);
   assert.equal(all[0].artists.length, 5);
   assert.ok(all[0].artists.every(a => a.name.startsWith("Lifetime")));
   assert.ok(all.every(s => s.status === "ready"));
   assert.equal(seasonal(rows, "2025")[1].artists[0].plays, 10);
-  assert.ok(seasonal(rows, "2026").every(s => s.artists.every(a => a.name !== "Returning")));
+  assert.deepEqual(seasonal(rows, "2026")[2].artists.map(a => a.name), ["Returning"]);
+  const keys = all.flatMap(season => season.artists.map(artist => artist.key));
+  assert.equal(new Set(keys).size, keys.length);
   assert.equal(JSON.stringify(rows), before);
   assert.deepEqual(aggregateMusic(rows, now).datasets["spotify/all"].stats.seasonUnique, all);
 });
 
-test("top-twenty membership is fixed before overlap removal, including normalized aliases and rank twenty", () => {
+test("unfinished seasons widen together through rank fifty without filling from rank fifty-one", () => {
   const rows = [
-    ...Array.from({ length: 19 }, (_, i) => [...plays(30 - i, `Shared ${i}`, "2026-04-01T12:00:00Z"), ...plays(30 - i, `SHARED ${i}`, "2026-07-01T12:00:00Z")]).flat(),
-    ...plays(2, "Spring twentieth", "2026-04-01T12:00:00Z"), ...plays(1, "Spring twenty-first", "2026-04-01T12:00:00Z"),
-    ...plays(2, "Summer twentieth", "2026-07-01T12:00:00Z"),
+    ...Array.from({ length: 49 }, (_, i) => [...plays(70 - i, `Shared ${i}`, "2026-04-01T12:00:00Z"), ...plays(70 - i, `SHARED ${i}`, "2026-07-01T12:00:00Z")]).flat(),
+    ...plays(2, "Spring fiftieth", "2026-04-01T12:00:00Z"), ...plays(1, "Spring fifty-first", "2026-04-01T12:00:00Z"),
+    ...plays(2, "Summer fiftieth", "2026-07-01T12:00:00Z"),
   ];
   const data = seasonal(rows, "2026");
-  assert.deepEqual(data[1].artists.map(a => a.name), ["Spring twentieth"]);
-  assert.deepEqual(data[2].artists.map(a => a.name), ["Summer twentieth"]);
+  assert.deepEqual(data[1].artists.map(a => a.name), ["Spring fiftieth"]);
+  assert.deepEqual(data[2].artists.map(a => a.name), ["Summer fiftieth"]);
 });
 
-test("plays below another season's top twenty do not disqualify an artist", () => {
+test("lower rankings in another season do not block a distinctive top-ten pick", () => {
   const rows = [...plays(10, "Spring favorite", "2026-04-01T12:00:00Z"), ...plays(1, "Spring favorite", "2026-07-01T12:00:00Z"),
-    ...Array.from({ length: 20 }, (_, i) => plays(2 + i, `Summer ${i}`, "2026-07-01T12:00:00Z")).flat()];
+    ...Array.from({ length: 50 }, (_, i) => plays(2 + i, `Summer ${i}`, "2026-07-01T12:00:00Z")).flat()];
   const data = seasonal(rows, "2026");
   assert.deepEqual(data[1].artists.map(a => [a.name, a.plays]), [["Spring favorite", 10]]);
   assert.equal(data[2].artists.length, 5);
   assert.ok(data[2].artists.every(a => a.name !== "Spring favorite"));
+});
+
+test("newly completed seasons unlock earlier candidates before the comparison window widens", () => {
+  const ranked = (names: string[], date: string) => names.flatMap((name, i) => plays(60 - i, name, date));
+  const common = Array.from({ length: 9 }, (_, i) => `Common ${i}`);
+  const rows = [
+    ...ranked(["Unlocked", ...Array.from({ length: 5 }, (_, i) => `Spring ${i}`)], "2026-04-01T12:00:00Z"),
+    ...ranked(["Unlocked", ...common], "2026-07-01T12:00:00Z"),
+    ...ranked([...common, "Autumn starter", "Unlocked"], "2026-10-01T12:00:00Z"),
+  ];
+  const data = seasonal(rows, "2026", new Date("2026-12-02T12:00:00Z"));
+  assert.equal(data[1].artists.length, 5);
+  assert.ok(data[1].artists.every(artist => artist.name.startsWith("Spring")));
+  assert.deepEqual(data[2].artists.map(artist => artist.name), ["Unlocked"]);
+  assert.deepEqual(data[3].artists.map(artist => artist.name), ["Autumn starter"]);
+  assert.deepEqual(seasonal([...rows].reverse(), "2026", new Date("2026-12-02T12:00:00Z")), data);
+});
+
+test("early picks stay locked when later rounds introduce overlap, and chosen artists never repeat", () => {
+  const ranked = (names: string[], date: string) => names.flatMap((name, i) => plays(60 - i, name, date));
+  const common = Array.from({ length: 9 }, (_, i) => `Common ${i}`);
+  const rows = [
+    ...ranked(["Locked", ...common, ...Array.from({ length: 4 }, (_, i) => `Spring deeper ${i}`)], "2026-04-01T12:00:00Z"),
+    ...ranked([...common, "Summer starter", "Locked", ...Array.from({ length: 3 }, (_, i) => `Summer deeper ${i}`)], "2026-07-01T12:00:00Z"),
+  ];
+  const data = seasonal(rows, "2026");
+  assert.deepEqual(data[1].artists.map(artist => artist.name), ["Locked", "Spring deeper 0", "Spring deeper 1", "Spring deeper 2", "Spring deeper 3"]);
+  assert.equal(data[2].artists.length, 5);
+  assert.ok(data[2].artists.every(artist => artist.name !== "Locked"));
+  const keys = data.flatMap(season => season.artists.map(artist => artist.key));
+  assert.equal(new Set(keys).size, keys.length);
 });
 
 test("overlap checks include recorded rankings from unfinished seasons", () => {
@@ -58,7 +91,7 @@ test("overlap checks include recorded rankings from unfinished seasons", () => {
   assert.deepEqual(data[3].artists, []);
 });
 
-test("platform-specific top twenties use only that platform's listens", () => {
+test("platform-specific seasonal selection uses only that platform's listens", () => {
   const other = plays(1, "Shared", "2026-07-01T12:00:00Z").map(row => ({ ...row, platform: "google-play-music" as const }));
   const data = aggregateMusic([...plays(3, "Shared", "2026-04-01T12:00:00Z"), ...other], now).datasets;
   assert.deepEqual(data["all/2026"].stats.seasonUnique![1].artists, []);

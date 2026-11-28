@@ -24,7 +24,7 @@
 .music-season-table .music-entity-link { max-width: 100%; }
 .music-season-table tbody tr:first-child th { color: var(--season-color); }
 .music-season-table .music-season-empty { padding-block: 30px; color: var(--mute); font-size: 14px; line-height: 1.6; text-align: center; }
-.music-season-placeholder { user-select: none; pointer-events: none; filter: blur(4px); opacity: .38; }
+.music-season-placeholder { user-select: none; pointer-events: none; filter: blur(8px); opacity: .38; }
 .music-season-placeholder-head { display: flex; justify-content: space-between; padding-bottom: 9px; color: var(--mute); font-size: 12px; }
 .music-season-placeholder-row { display: flex; align-items: center; gap: 12px; height: 53px; border-top: 1px solid var(--line); }
 .music-season-placeholder-row > span { color: var(--mute); font-size: 12px; }

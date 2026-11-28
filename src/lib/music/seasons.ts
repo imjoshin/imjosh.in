@@ -1,5 +1,8 @@
 import type { MusicSeason } from "./types.ts";
 
+export const musicSeasonArtistLimit = 50;
+export const musicSeasonArtistStep = 10;
+
 export const musicSeasons: { key: MusicSeason; name: string; months: string }[] = [
   { key: "winter", name: "Winter", months: "Dec - Feb" },
   { key: "spring", name: "Spring", months: "Mar - May" },
