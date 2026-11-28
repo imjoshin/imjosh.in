@@ -37,13 +37,13 @@ export function aggregateSeasonUnique(listens: Listen[], period: string, now: Da
   const claimed = new Set<string>();
   for (let depth = musicSeasonArtistStep; depth <= musicSeasonArtistLimit; depth += musicSeasonArtistStep) {
     // Pick each round together so season order cannot decide who gets an artist.
-    // Completed seasons reserve only their five picks; keep earlier picks locked.
+    // Completed seasons keep their top ten reserved as well as all five picks.
     // Unfinished calendar seasons participate too, while their cards stay disabled.
     let completed: boolean;
     do {
-      const candidates = leaders.map(artists => new Set(artists.slice(0, depth).map(artist => artist.key)));
+      const reservations = leaders.map((artists, index) => new Set(artists.slice(0, selected[index].length === 5 ? musicSeasonArtistStep : depth).map(artist => artist.key)));
       const additions = leaders.map((artists, index) => artists.slice(0, depth)
-        .filter(artist => !claimed.has(artist.key) && candidates.every((other, peer) => peer === index || selected[peer].length === 5 || !other.has(artist.key)))
+        .filter(artist => !claimed.has(artist.key) && reservations.every((other, peer) => peer === index || !other.has(artist.key)))
         .slice(0, 5 - selected[index].length));
       completed = false;
       additions.forEach((artists, index) => {

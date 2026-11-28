@@ -14,18 +14,18 @@ function plays(count: number, name: string, date: string, genres = ["indie pop"]
 const favorites = () => Array.from({ length: 5 }, (_, index) => plays(100 + index, `Lifetime ${index}`, "2020-01-15T12:00:00Z")).flat();
 const seasonal = (rows: Listen[], period = "all", at = now) => aggregateMusic(rows, at).datasets[`all/${period}`].stats.seasonUnique!;
 
-test("completed seasons keep five distinctive picks and release the rest of their history for other seasons", () => {
+test("completed seasons keep their top ten reserved even when those artists are not selected", () => {
   const rows = [...favorites(), ...plays(10, "Returning", "2025-04-01T12:00:00Z"), ...plays(11, "Returning", "2026-04-01T12:00:00Z"), ...plays(2, "Returning", "2026-07-01T12:00:00Z"),
     ...Array.from({ length: 8 }, (_, index) => plays(9 - index, `Spring ${index}`, "2026-04-01T12:00:00Z")).flat()];
   const before = JSON.stringify(rows), all = seasonal(rows);
   assert.deepEqual(all.map(s => s.season), ["winter", "spring", "summer", "autumn"]);
   assert.deepEqual(all[1].artists.map(a => [a.name, a.plays]), [["Spring 0", 9], ["Spring 1", 8], ["Spring 2", 7], ["Spring 3", 6], ["Spring 4", 5]]);
-  assert.deepEqual(all[2].artists.map(a => [a.name, a.plays]), [["Returning", 2]]);
+  assert.deepEqual(all[2].artists, []);
   assert.equal(all[0].artists.length, 5);
   assert.ok(all[0].artists.every(a => a.name.startsWith("Lifetime")));
   assert.ok(all.every(s => s.status === "ready"));
   assert.equal(seasonal(rows, "2025")[1].artists[0].plays, 10);
-  assert.deepEqual(seasonal(rows, "2026")[2].artists.map(a => a.name), ["Returning"]);
+  assert.deepEqual(seasonal(rows, "2026")[2].artists, []);
   const keys = all.flatMap(season => season.artists.map(artist => artist.key));
   assert.equal(new Set(keys).size, keys.length);
   assert.equal(JSON.stringify(rows), before);
@@ -52,7 +52,7 @@ test("lower rankings in another season do not block a distinctive top-ten pick",
   assert.ok(data[2].artists.every(a => a.name !== "Spring favorite"));
 });
 
-test("newly completed seasons unlock earlier candidates before the comparison window widens", () => {
+test("top-ten reservations remain in force after completion and across later rounds", () => {
   const ranked = (names: string[], date: string) => names.flatMap((name, i) => plays(60 - i, name, date));
   const common = Array.from({ length: 9 }, (_, i) => `Common ${i}`);
   const rows = [
@@ -63,9 +63,36 @@ test("newly completed seasons unlock earlier candidates before the comparison wi
   const data = seasonal(rows, "2026", new Date("2026-12-02T12:00:00Z"));
   assert.equal(data[1].artists.length, 5);
   assert.ok(data[1].artists.every(artist => artist.name.startsWith("Spring")));
-  assert.deepEqual(data[2].artists.map(artist => artist.name), ["Unlocked"]);
+  assert.deepEqual(data[2].artists, []);
   assert.deepEqual(data[3].artists.map(artist => artist.name), ["Autumn starter"]);
   assert.deepEqual(seasonal([...rows].reverse(), "2026", new Date("2026-12-02T12:00:00Z")), data);
+});
+
+test("completed seasons still release unused candidates below their top ten", () => {
+  const ranked = (names: string[], date: string) => names.flatMap((name, i) => plays(60 - i, name, date));
+  const common = Array.from({ length: 9 }, (_, i) => `Common ${i}`);
+  const rows = [
+    ...ranked([...common, "Spring starter", ...Array.from({ length: 4 }, (_, i) => `Spring deeper ${i}`), "Released"], "2026-04-01T12:00:00Z"),
+    ...ranked([...common, "Summer starter", "Released", ...Array.from({ length: 3 }, (_, i) => `Summer deeper ${i}`)], "2026-07-01T12:00:00Z"),
+  ];
+  const data = seasonal(rows, "2026");
+  assert.equal(data[1].artists.length, 5);
+  assert.ok(data[1].artists.every(artist => artist.name.startsWith("Spring")));
+  assert.deepEqual(data[2].artists.map(artist => artist.name), ["Summer starter", "Released", "Summer deeper 0", "Summer deeper 1", "Summer deeper 2"]);
+  const keys = data.flatMap(season => season.artists.map(artist => artist.key));
+  assert.equal(new Set(keys).size, keys.length);
+});
+
+test("the permanent reservation includes rank ten but does not extend to rank eleven", () => {
+  const ranked = (names: string[], date: string) => names.flatMap((name, i) => plays(30 - i, name, date));
+  const common = Array.from({ length: 4 }, (_, i) => `Common ${i}`);
+  const rows = [
+    ...ranked([...Array.from({ length: 5 }, (_, i) => `Spring ${i}`), ...common, "Tenth", "Eleventh"], "2026-04-01T12:00:00Z"),
+    ...ranked(["Tenth", ...common, "Eleventh"], "2026-07-01T12:00:00Z"),
+  ];
+  const data = seasonal(rows, "2026");
+  assert.equal(data[1].artists.length, 5);
+  assert.deepEqual(data[2].artists.map(artist => artist.name), ["Eleventh"]);
 });
 
 test("early picks stay locked when later rounds introduce overlap, and chosen artists never repeat", () => {
@@ -77,7 +104,7 @@ test("early picks stay locked when later rounds introduce overlap, and chosen ar
   ];
   const data = seasonal(rows, "2026");
   assert.deepEqual(data[1].artists.map(artist => artist.name), ["Locked", "Spring deeper 0", "Spring deeper 1", "Spring deeper 2", "Spring deeper 3"]);
-  assert.equal(data[2].artists.length, 5);
+  assert.equal(data[2].artists.length, 4);
   assert.ok(data[2].artists.every(artist => artist.name !== "Locked"));
   const keys = data.flatMap(season => season.artists.map(artist => artist.key));
   assert.equal(new Set(keys).size, keys.length);
