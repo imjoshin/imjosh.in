@@ -3,7 +3,7 @@
 import { ScrollView } from "./scroll-view";
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import type { MusicDataset, MusicInsightBucket, MusicInsightTrack } from "@/lib/music/types";
-import { nearestChartIndex, type MusicChartPoint } from "@/lib/music/chart-interaction";
+import { musicLinePath, nearestChartIndex, type MusicChartPoint } from "@/lib/music/chart-interaction";
 import { hasMissingMusicHistory, musicHistoryGap } from "@/lib/music/history-gap";
 import { trackEvent } from "@/lib/analytics";
 import { MusicChartTooltip } from "./music-chart-tooltip";
@@ -32,10 +32,17 @@ function Legend({ labels, colors }: { labels: string[]; colors: string[] }) {
 }
 
 function Layer({ upper, lower, color }: { upper: MusicChartPoint[]; lower: MusicChartPoint[]; color: string }) {
+  const gradientId = useId();
   const a = useMusicLineMotion(upper, 204), b = useMusicLineMotion(lower, 204);
   if (!a.length || !b.length) return null;
-  const path = `M ${a.map(point => `${point.x},${point.y}`).join(" L ")} L ${[...b].reverse().map(point => `${point.x},${point.y}`).join(" L ")} Z`;
-  return <path d={path} fill={color} opacity=".5" />;
+  const line = musicLinePath(a);
+  // Even-odd filling leaves only the band between the two curved boundaries.
+  const path = `${line} L ${a.at(-1)!.x},204 L ${a[0].x},204 Z ${musicLinePath(b)} L ${b.at(-1)!.x},204 L ${b[0].x},204 Z`;
+  return <g aria-hidden="true">
+    <defs><linearGradient id={gradientId} gradientUnits="userSpaceOnUse" x1="0" y1={Math.min(...a.map(point => point.y))} x2="0" y2={Math.max(...b.map(point => point.y))}><stop stopColor={color} stopOpacity=".35" /><stop offset="1" stopColor={color} stopOpacity=".02" /></linearGradient></defs>
+    <path d={path} fill={`url(#${gradientId})`} fillRule="evenodd" />
+    <path d={line} fill="none" stroke={color} strokeWidth="1.25" strokeOpacity=".85" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+  </g>;
 }
 
 function ShareLayers({ data, kind }: { data: MusicDataset; kind: "mix" | "memory" }) {
