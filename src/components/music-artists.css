@@ -60,16 +60,16 @@
 .artist-recording-count span { display: block; font-size: 12px; color: var(--mute); margin-top: 4px; }
 .artist-soundtrack { padding: 28px; border-radius: 24px; min-width: 0; position: relative; }
 .artist-soundtrack svg text { fill: var(--mute); font-family: inherit; font-size: 13px; }
-.artist-soundtrack-legend { margin-top: 22px; max-height: 180px; }
+.artist-soundtrack-legend { margin-top: 6px; max-height: calc(180px + 2 * var(--scroll-fade-y)); }
 .artist-series-label { display: inline-flex; align-items: center; gap: 8px; max-width: min(100%, 280px); border: 1px solid var(--line); border-radius: 999px; padding: 7px 11px; font-size: 12px; text-align: left; }
 .artist-series-label[aria-pressed="true"] { border-color: var(--acc); color: var(--acc); background: color-mix(in srgb, var(--acc) 8%, transparent); }
-.artist-catalog-depth .music-depth-rows { max-height: 640px; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-gutter: stable; padding: 4px; }
+.artist-catalog-depth .music-depth-scroll { --scroll-fade: 16px; max-height: calc(640px + 2 * var(--scroll-fade-y)); overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; padding-inline: 4px; margin-inline: -4px; }
 .artist-catalog-depth .music-depth-rows > [data-divider-before] { border-top: 1px solid var(--line); padding-top: 24px; margin-top: 9px; }
 .artist-obsessions svg { height: 360px; }
-.artist-obsessions-legend { margin-top: 16px; max-height: 150px; }
+.artist-obsessions-legend { margin-top: calc(16px - var(--scroll-fade-y)); max-height: calc(150px + 2 * var(--scroll-fade-y)); }
 .artist-year-columns, .artist-year-row { display: grid; grid-template-columns: 100px minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
 .artist-year-columns { margin-top: 28px; padding: 0 8px 12px; color: var(--mute); font-size: 12px; }
-.artist-year-scroll { position: relative; max-height: 600px; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; scrollbar-width: thin; padding: 0 8px; }
+.artist-year-scroll { position: relative; max-height: calc(600px + 2 * var(--scroll-fade-y)); overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; padding-inline: 8px; margin-inline: 0; }
 .artist-year-row { padding: 22px 0; border-top: 1px solid var(--line); }
 .artist-year-label { font-family: var(--font-display), Georgia, serif; font-size: 30px; line-height: 1.1; }
 .artist-year-gap { color: var(--mute); font-size: 11px; margin-top: 8px; line-height: 1.4; }
@@ -115,7 +115,7 @@
   .artist-recording-rank { width: 14px; }
   .artist-recording-art { width: 36px; height: 36px; }
   .artist-year-columns { display: none; }
-  .artist-year-scroll { margin-top: 24px; max-height: 660px; }
+  .artist-year-scroll { margin-top: calc(24px - var(--scroll-fade-y)); max-height: calc(660px + 2 * var(--scroll-fade-y)); }
   .artist-year-row { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .artist-year-row > div:first-child { display: flex; align-items: baseline; flex-wrap: wrap; gap: 12px; }
   .artist-year-mobile-label { display: block; margin-bottom: 8px; }

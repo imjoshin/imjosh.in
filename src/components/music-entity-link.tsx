@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollView } from "./scroll-view";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { MusicEntity, MusicEntityDataset, MusicEntityRef } from "@/lib/music/types";
@@ -109,6 +110,7 @@ export function MusicHoverProvider({ file, api, resetKey, children, initialData 
   const lookupUrl = (value: MusicEntityRef) => spotifyEntityUrl(data?.entities[musicEntityKey(value.kind, value.name, value.artists)] || value);
   return <Context value={context}>{children}{active && ref && createPortal(<div {...analyticsDataAttributes(active.analytics)} data-analytics-inspect="entity" ref={card} id={id} role="dialog" aria-label={`${ref.name} ${ref.kind} details`} tabIndex={-1} className="music-entity-card" data-ready={position.ready || undefined} style={{ left: position.left, top: position.top }} onPointerEnter={cancel} onPointerLeave={leave} onFocus={cancel} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) leave(); }}>
     <button type="button" className="music-entity-close" aria-label="Close music details" onClick={() => restore(active.anchor)}>×</button>
+    <ScrollView axis="y" className="music-entity-scroll" role="region" aria-label={`${ref.name} listening history`} tabIndex={0}>
     <div className="flex items-start gap-4 pr-5">{spotifyImage(ref.image) ? <img className={`music-entity-art ${ref.kind === "artist" ? "rounded-full" : "rounded-xl"}`} src={spotifyImage(ref.image)} width="72" height="72" alt="" /> : <span className="music-entity-art music-cover rounded-xl" style={musicPlaceholderStyle(ref.name)} aria-hidden="true">{ref.name.slice(0, 1)}</span>}<div className="min-w-0"><p className="music-label">{ref.kind} · All time</p><h3 className="mt-2 font-display text-[28px] leading-none"><a href={lookupUrl(ref)} target="_blank" rel="noopener noreferrer" className="hover:text-accent">{ref.name}<span className="sr-only"> on Spotify (opens in a new tab)</span></a></h3>{ref.kind === "artist" && entity?.profileId && /^[a-f0-9]{24}$/.test(entity.profileId) && <DirectionalLink href={`/music/artist/?id=${entity.profileId}`} className="mt-3 inline-block text-[13px] text-accent underline underline-offset-4" data-analytics-item-slot="artist_profile">View more details</DirectionalLink>}{ref.artists?.length ? <p className="mt-2 text-[13px] leading-relaxed text-muted">{ref.artists.map((name, index) => <span key={name}>{index > 0 && ", "}<a data-analytics-item-type="artist" data-analytics-item-name={name} data-analytics-item-artists={name} href={lookupUrl({ kind: "artist", name })} target="_blank" rel="noopener noreferrer" className="hover:text-accent">{name}</a></span>)}</p> : null}</div></div>
     {entity ? <>
       {entity.kind === "track" && entity.album && <p className="mt-4 text-[13px] text-muted">From <a data-analytics-item-type="album" data-analytics-item-name={entity.album} data-analytics-item-artists={entity.albumArtists?.join(", ")} className="text-ink hover:text-accent" href={lookupUrl({ kind: "album", name: entity.album, artists: entity.albumArtists })} target="_blank" rel="noopener noreferrer">{entity.album}</a></p>}
@@ -117,6 +119,7 @@ export function MusicHoverProvider({ file, api, resetKey, children, initialData 
       {entity.genres.length > 0 && <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Genres">{entity.genres.slice(0, 5).map(genre => <span key={genre} className="rounded-full border border-line px-2 py-1 text-[11px] text-muted">{genre}</span>)}</div>}
     </> : <p role="status" className="py-6 text-[13px] text-muted">{failed ? "Listening details are unavailable. Try hovering again." : !file ? "Listening details are being updated." : data ? "No listens in the recorded history yet." : "Loading listening history…"}</p>}
     <div className="mt-5 flex items-center justify-between gap-4 border-t border-line pt-4 text-[12px]"><span className="text-muted">Recorded listening history</span><a className="text-accent underline underline-offset-4" href={lookupUrl(ref)} target="_blank" rel="noopener noreferrer">{directSpotifyUrl(ref.url, ref.kind) ? "Open in Spotify" : "Find on Spotify"} ↗<span className="sr-only"> (opens in a new tab)</span></a></div>
+    </ScrollView>
   </div>, document.body)}</Context>;
 }
 

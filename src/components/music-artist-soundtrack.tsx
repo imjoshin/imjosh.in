@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollView } from "./scroll-view";
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { MusicArtistProfile, SoundtrackSeries } from "@/lib/music/types";
 import { artistSoundtrackSeries } from "@/lib/music/artist-catalog";
@@ -82,7 +83,7 @@ export function MusicArtistSoundtrack({ profile, generatedAt }: { profile: Music
         </svg>
         {selection && <MusicChartTooltip id={`${id}-tooltip`} title={monthLabel(months[index])} analyticsBucket={months[index]} analyticsGroup={profile.id} x={x(index) / plotWidth * 100} preferTop rows={selectedLines.map(line => ({ key: line.key, label: line.name, value: line.plays[index], color: soundtrackColor(series.indexOf(line)), entity: entity(line) }))} notice={hasMissingMusicHistory(months[index]) ? <MusicHistoryGapNotice /> : undefined} />}
       </div>
-      <div className="music-soundtrack-legend artist-soundtrack-legend" aria-label={`Recorded ${metric}`}>
+      <ScrollView axis="y" className="music-soundtrack-legend artist-soundtrack-legend" aria-label={`Recorded ${metric}`}>
         {series.map((line, rank) => <button type="button" key={line.key} className="artist-series-label" aria-pressed={pinned === line.key} data-analytics-hover="music" data-analytics-item-type={metric === "tracks" ? "track" : "album"} data-analytics-item-name={line.name} data-analytics-item-artists={line.artists.join(", ")} data-analytics-item-rank={rank + 1} data-analytics-item-slot="legend" onClick={event => {
           const next = pinned === line.key ? null : line.key; setPinned(next);
           if (next) {
@@ -91,7 +92,7 @@ export function MusicArtistSoundtrack({ profile, generatedAt }: { profile: Music
             trackEvent("music_drilldown", { ...analyticsContext(event.currentTarget), chart: "artist_soundtrack", metric, period: "all", bucket: months[bucket], method: event.detail === 0 ? "keyboard" : "click" });
           } else dismiss();
         }}><span className="music-series-dot" style={{ background: soundtrackColor(rank) }} /><span className="truncate">{line.name}</span><span className="tabular-nums text-muted">{number(line.plays.reduce((sum, plays) => sum + plays, 0))}</span></button>)}
-      </div>
+      </ScrollView>
       <div className="sr-only"><table><caption>Monthly {metric} leaders</caption><thead><tr><th>Month</th><th>Most-played recordings</th></tr></thead><tbody>{months.map((month, i) => <tr key={month}><th>{monthLabel(month)}</th><td>{leaders(i).filter(line => line.plays[i] > 0).map(line => `${line.name}: ${line.plays[i]}`).join("; ") || "No recorded plays"}</td></tr>)}</tbody></table></div>
     </> : <p className="artist-note py-12">No {metric === "albums" ? "album metadata" : "recorded tracks"} for this view yet.</p>}
   </section>;

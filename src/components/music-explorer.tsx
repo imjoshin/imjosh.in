@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollView } from "./scroll-view";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { type MusicArtistHistoryDataset, type MusicDataset, type MusicEntityKind, type MusicManifest, type MusicRecentTrack, type MusicRecommendationsDataset, type MusicSoundtrackDataset, type RankedMusic, type SpotifySnapshot } from "@/lib/music/types";
 import { MusicSwap } from "./music-swap";
@@ -33,20 +34,20 @@ function Ranking({ items, empty, kind, resetKey }: { items: RankedMusic[]; empty
   const scroll = useRef<HTMLDivElement>(null);
   const motion = useMusicListMotion(items.slice(0, 100).map((item, i, list) => ({ ...item, kind, rank: i + 1, last: i === list.length - 1 })), 0);
   useLayoutEffect(() => { scroll.current?.scrollTo({ top: 0, behavior: "instant" }); }, [kind, resetKey]);
-  return <div ref={scroll} className="music-ranking-scroll" role="region" aria-label={`Favorite ${kind === "artist" ? "artists" : kind === "album" ? "albums" : "tracks"}`} tabIndex={0}><div className="music-collection" style={motion.containerStyle}><ol ref={motion.setRoot} className="music-ranking">{motion.rows.map(({ item, phase }) => <li ref={motion.bind(item.key)} key={item.key} data-analytics-item-rank={item.rank} data-phase={phase} data-last={item.last || undefined} inert={phase === "exit" ? true : undefined} aria-hidden={phase === "exit" || undefined} style={phase === "exit" ? motion.exitStyle(item.key) : undefined}>
+  return <ScrollView axis="y" ref={scroll} className="music-ranking-scroll" role="region" aria-label={`Favorite ${kind === "artist" ? "artists" : kind === "album" ? "albums" : "tracks"}`} tabIndex={0}><div className="music-collection" style={motion.containerStyle}><ol ref={motion.setRoot} className="music-ranking">{motion.rows.map(({ item, phase }) => <li ref={motion.bind(item.key)} key={item.key} data-analytics-item-rank={item.rank} data-phase={phase} data-last={item.last || undefined} inert={phase === "exit" ? true : undefined} aria-hidden={phase === "exit" || undefined} style={phase === "exit" ? motion.exitStyle(item.key) : undefined}>
     <span className="w-7 shrink-0 text-[14px] text-muted tabular-nums">{String(item.rank).padStart(2, "0")}</span>
     <Cover item={item} className="h-12 w-12 shrink-0 rounded-lg" />
     <div className="min-w-0 flex-1"><MusicLink entity={{ kind: item.kind, name: item.name, artists: item.artists, url: item.url, image: item.kind !== "artist" ? item.image : null }} className="block w-fit max-w-full truncate font-medium">{item.name}</MusicLink>{item.kind !== "artist" && <p className="truncate text-[14px] text-muted"><MusicArtists names={item.artists} /></p>}</div>
     <span className="shrink-0 text-[14px] text-muted tabular-nums"><MusicNumber value={item.plays} /><span className="sr-only"> recorded plays</span></span>
-  </li>)}{!items.length && <li className="music-ranking-empty text-muted">{empty}</li>}</ol></div></div>;
+  </li>)}{!items.length && <li className="music-ranking-empty text-muted">{empty}</li>}</ol></div></ScrollView>;
 }
 
 function Rotation({ items }: { items: RankedMusic[] }) {
   const motion = useMusicListMotion(items.slice(1, 7).map((item, i) => ({ ...item, rank: i + 2 })), 0);
-  return <div className="music-album-viewport" role="region" aria-label="Current Spotify mix" tabIndex={0}><div className="music-collection" style={motion.containerStyle}><div ref={motion.setRoot} className="music-album-grid">{motion.rows.map(({ item, phase }) => <article ref={motion.bind(item.key)} key={item.key} data-analytics-item-rank={item.rank} className="music-album group" data-phase={phase} inert={phase === "exit" ? true : undefined} aria-hidden={phase === "exit" || undefined} style={phase === "exit" ? motion.exitStyle(item.key) : undefined}>
+  return <ScrollView axis="x" className="music-album-viewport" role="region" aria-label="Current Spotify mix" tabIndex={0}><div className="music-collection" style={motion.containerStyle}><div ref={motion.setRoot} className="music-album-grid">{motion.rows.map(({ item, phase }) => <article ref={motion.bind(item.key)} key={item.key} data-analytics-item-rank={item.rank} className="music-album group" data-phase={phase} inert={phase === "exit" ? true : undefined} aria-hidden={phase === "exit" || undefined} style={phase === "exit" ? motion.exitStyle(item.key) : undefined}>
     <MusicLink entity={{ kind: "track", name: item.name, artists: item.artists, url: item.url, image: item.image }} analyticsSlot="cover" className="block"><Cover item={item} className="aspect-square w-full rounded-[14px]" /></MusicLink>
     <h3 className="mt-3 truncate font-medium"><MusicLink entity={{ kind: "track", name: item.name, artists: item.artists, url: item.url, image: item.image }}>{item.name}</MusicLink></h3><p className="mt-1 truncate text-[14px] text-muted"><MusicArtists names={item.artists} /></p>
-  </article>)}</div></div></div>;
+  </article>)}</div></div></ScrollView>;
 }
 
 interface Props { initialManifest: MusicManifest | null; initialData: MusicDataset | null; initialSpotify: SpotifySnapshot | null; initialSoundtrack: MusicSoundtrackDataset | null; initialArtistHistory: MusicArtistHistoryDataset | null; initialRecommendations: MusicRecommendationsDataset | null; initialRecentTracks: MusicRecentTrack[] }

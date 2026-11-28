@@ -9,7 +9,7 @@
 .music-info-dialog[open]::backdrop { animation: music-info-backdrop .25s ease both; }
 .music-info-close { position: absolute; z-index: 2; top: 18px; right: 18px; border-color: var(--line); background: var(--bg); }
 .music-info-close svg { width: 20px; height: 20px; }
-.music-info-scroll { max-height: calc(100dvh - 50px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding: 36px 36px 24px; }
+.music-info-scroll { margin: 0; max-height: calc(100dvh - 50px); overflow-y: auto; overscroll-behavior: contain; padding: 36px 36px 24px; }
 .music-info-heading { padding-right: 28px; }
 .music-info-eyebrow { color: var(--mute); font-size: .6875rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
 .music-info-heading h2 { margin-top: 13px; font-family: var(--font-display); font-size: clamp(44px, 5vw, 64px); font-weight: 400; letter-spacing: -.035em; line-height: .95; }
@@ -99,7 +99,7 @@
 }
 @media (max-width: 600px) {
   .music-info-dialog { width: calc(100% - 24px); max-height: calc(100dvh - 24px); border-radius: 22px; }
-  .music-info-scroll { max-height: calc(100dvh - 26px); padding: 28px 20px 22px; }
+  .music-info-scroll { margin: 0; max-height: calc(100dvh - 26px); padding: 28px 20px 22px; }
   .music-info-close { top: 12px; right: 12px; }
   .music-info-heading { padding-right: 0; }
   .music-info-heading > .music-info-eyebrow { padding-right: 36px; }

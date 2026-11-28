@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollView } from "./scroll-view";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { itemId, itemName, monthAt, monthIndex, readTimelineMonth, timelineStartYear, usesAt, usesSizingSnapshots, type GearCategorySnapshot } from "@/lib/uses";
 import { AnimatedDate } from "@/components/animated-date";
@@ -178,7 +179,7 @@ export function UsesExplorer({ initialMonth }: { initialMonth: string }) {
         <section className={`${styles.changes} panel flex min-w-0 flex-col gap-[14px] rounded-[20px] p-6`} aria-labelledby="changes-title">
           <h2 id="changes-title" className="eyebrow">Changes in {selectedYear}</h2>
           <p className="sr-only" role="status">Showing {inventory.categories.reduce((sum, category) => sum + category.items.length, 0)} items in {monthLabel} and {changes.length} changes in {selectedYear}.</p>
-          <div key={selectedYear} className={styles.changesBody}>
+          <ScrollView axis="y" role="region" aria-label={`Changes in ${selectedYear}`} tabIndex={0} key={selectedYear} className={styles.changesBody}>
             {changes.length ? <ol className={styles.changesList}>
               {changeGroups.map((group) => <li key={group.date} className={styles.changeMonth}>
                 <h3 className={`${styles.changeMonthTitle} text-[13px] leading-5 font-medium text-muted`}>
@@ -195,7 +196,7 @@ export function UsesExplorer({ initialMonth }: { initialMonth: string }) {
                 </ul>
               </li>)}
             </ol> : <p className="font-display text-2xl text-muted italic">A quiet year. Nothing in, nothing out.</p>}
-          </div>
+          </ScrollView>
         </section>
       </div>
       <noscript><p className="text-muted">You’re viewing the latest gear. Enable JavaScript to explore earlier months.</p></noscript>

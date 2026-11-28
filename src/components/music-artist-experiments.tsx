@@ -9,6 +9,7 @@ import { analyticsContext } from "@/lib/analytics-context";
 import { trackEvent } from "@/lib/analytics";
 import type { MusicArtistProfile, MusicArtistRecording } from "@/lib/music/types";
 import { MusicChartTooltip } from "./music-chart-tooltip";
+import { ScrollView } from "./scroll-view";
 import { isMusicCardTarget, MusicLink } from "./music-entity-link";
 import { soundtrackColor } from "./music-soundtrack-chart";
 import { useMusicChartInteraction } from "./use-music-chart-interaction";
@@ -77,14 +78,14 @@ export function MusicArtistObsessions({ profile }: { profile: MusicArtistProfile
       </svg>
       {lead && <MusicChartTooltip id={`${id}-tooltip`} analyticsBucket={selected.length === 1 ? lead.key : "overlapping_songs"} analyticsGroup={profile.id} title={selected.length === 1 ? lead.name : `${selected.length} songs at this point`} x={x(lead.activeMonths) / width * 100} rowLimit={selected.length} maxHeight={360} scrollable={selected.length > 3} rows={selected.map(point => ({ key: point.key, label: point.name, value: point.plays, color: color(point.album?.key), entity: { kind: "track", name: point.name, artists: point.artists, url: point.url, image: point.image }, detail: `${number(point.activeMonths)} ${point.activeMonths === 1 ? "month" : "months"} · ${point.album?.name || "Album unknown"}` }))} secondary="Active months need not be consecutive. Counts reflect the recorded history." />}
     </div>
-    <div className="music-soundtrack-legend artist-obsessions-legend" aria-label="Highlight an album">
+    <ScrollView axis="y" className="music-soundtrack-legend artist-obsessions-legend" role="group" aria-label="Highlight an album">
       <button className="artist-series-label" type="button" aria-pressed={!focusedAlbum} onClick={() => { setAlbum(null); dismiss(); }}>All albums</button>
       {albums.map((item, index) => <button key={item.key} className="artist-series-label" type="button" aria-pressed={focusedAlbum === item.key} data-analytics-hover="music" data-analytics-item-type="album" data-analytics-item-name={item.name} data-analytics-item-artists={item.artists.join(", ")} data-analytics-item-rank={index + 1} data-analytics-item-slot="legend" onClick={event => {
         const next = focusedAlbum === item.key ? null : item.key;
         setAlbum(next); dismiss();
         if (next) trackEvent("music_drilldown", { ...analyticsContext(event.currentTarget), bucket: "all", method: event.detail === 0 ? "keyboard" : "click" });
       }}><span className="music-series-dot" style={{ background: color(item.key) }} /><span className="truncate">{item.name}</span></button>)}
-    </div>
+    </ScrollView>
     <p className="artist-note mt-4">High on the left: concentrated listening. Farther right: songs I keep returning to. A song’s plays can span more than one album.</p>
     <div className="sr-only"><table><caption>Song listening patterns</caption><thead><tr><th>Song</th><th>Recorded plays</th><th>Active months</th><th>Most-played album</th></tr></thead><tbody>{points.map(point => <tr key={point.key}><th>{point.name}</th><td>{point.plays}</td><td>{point.activeMonths}</td><td>{point.album?.name || "Unknown"}</td></tr>)}</tbody></table></div>
   </section>;
@@ -109,13 +110,13 @@ export function MusicArtistYearFavorites({ profile, generatedAt }: { profile: Mu
     <p className="artist-note mt-4">The most-played song and album in each calendar year. Albums need at least five different recorded tracks in that year.</p>
     {favorites.some(item => !item.albumDetailsAvailable) && <p className="artist-note mt-3" role="status">Yearly album details will appear after the next listening-history update.</p>}
     <div className="artist-year-columns" aria-hidden="true"><span>Year</span><span>Favorite track</span><span>Favorite album</span></div>
-    <div className="artist-year-scroll" role="region" tabIndex={0} aria-label="Favorites by year list">
+    <ScrollView axis="y" className="artist-year-scroll" role="region" tabIndex={0} aria-label="Favorites by year list">
       <ol>{favorites.map(item => <li className="artist-year-row" key={item.year} data-analytics-period={item.year} data-analytics-bucket={item.year}>
         <div><h3 className="artist-year-label">{item.year}</h3>{Number(item.year) === year && <p className="artist-note">So far</p>}{hasMissingMusicHistory(item.year) && <p className="artist-year-gap">Some history missing</p>}</div>
         <div data-analytics-item-group={`${profile.id}:${item.year}:track`}><p className="artist-year-mobile-label music-label">Favorite track</p><YearRecording recording={item.track} kind="track" /></div>
         <div data-analytics-item-group={`${profile.id}:${item.year}:album`}><p className="artist-year-mobile-label music-label">Favorite album</p>{item.albumDetailsAvailable ? <YearRecording recording={item.album} kind="album" /> : <p className="artist-note">Not available yet</p>}</div>
       </li>)}</ol>
-    </div>
+    </ScrollView>
     <p className="artist-note mt-4">Calendar years use Eastern Time. Favorites mean most recorded plays. Some Google Play Music history is missing from around November 2014 through April 2020.</p>
   </section>;
 }

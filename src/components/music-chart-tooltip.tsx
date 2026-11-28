@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import type { MusicEntityRef } from "@/lib/music/types";
+import { ScrollView } from "./scroll-view";
 import { MusicArtists, MusicLink } from "./music-entity-link";
 
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
@@ -53,7 +54,7 @@ export function MusicChartTooltip({ id, title, rows, x = 50, placement = "top", 
     return () => { observer.disconnect(); removeEventListener("scroll", reposition, true); removeEventListener("resize", reposition); window.visualViewport?.removeEventListener("resize", reposition); window.visualViewport?.removeEventListener("scroll", reposition); };
   }, [x, placement, preferTop, title, secondary, rows, notice, maxHeight, anchor]);
   return <div data-analytics-inspect="chart" data-analytics-bucket={analyticsBucket} data-analytics-item-group={analyticsGroup} ref={popup} id={id} role={linked ? "group" : "tooltip"} aria-label={linked ? `${title} listening details` : undefined} aria-live="polite" aria-atomic="true" className="music-chart-tooltip" data-linked={linked || scrollable || undefined} data-ready={position.ready || undefined} data-side={position.side} data-many={rows.length > 1 || undefined} style={{ left: position.left, top: position.top, "--chart-tooltip-max-height": `${position.maxHeight}px` } as CSSProperties}>
-    <div ref={content} className="music-chart-tooltip-content" role={scrollable ? "region" : undefined} aria-label={scrollable ? `${title} songs` : undefined} tabIndex={scrollable ? 0 : undefined}>
+    <ScrollView axis="y" ref={content} className="music-chart-tooltip-content" role={scrollable ? "region" : undefined} aria-label={scrollable ? `${title} songs` : undefined} tabIndex={scrollable ? 0 : undefined}>
     <p className="mb-2 text-[13px] font-medium text-accent">{title}</p>
     {rows.length ? <ul className="space-y-2">{rows.slice(0, limit).map((row, index) => <li data-analytics-item-rank={index + 1} key={row.key} className="flex items-start gap-2 text-[13px]">
       {row.color && <span className="music-series-dot mt-1" style={{ background: row.color }} />}
@@ -63,6 +64,6 @@ export function MusicChartTooltip({ id, title, rows, x = 50, placement = "top", 
     {rows.length > limit && <p className="mt-2 text-[12px] text-muted">{limit} of {rows.length} series. Choose a legend entry for details.</p>}
     {secondary && <p className="mt-2 text-[12px] text-muted">{secondary}</p>}
     {notice}
-    </div>
+    </ScrollView>
   </div>;
 }

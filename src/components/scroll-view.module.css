@@ -1,0 +1,33 @@
+:where(.viewport) {
+  --scroll-fade: 16px;
+  --scroll-fade-x: var(--scroll-fade);
+  --scroll-fade-y: var(--scroll-fade);
+  min-width: 0;
+  overflow: auto;
+  padding: var(--scroll-fade-y) var(--scroll-fade-x);
+  margin: calc(-1 * var(--scroll-fade-y)) calc(-1 * var(--scroll-fade-x));
+  scroll-padding: var(--scroll-fade-y) var(--scroll-fade-x);
+  mask-image:
+    linear-gradient(to right, transparent, #000 var(--scroll-fade-x), #000 calc(100% - var(--scroll-fade-x)), transparent),
+    linear-gradient(to bottom, transparent, #000 var(--scroll-fade-y), #000 calc(100% - var(--scroll-fade-y)), transparent);
+  mask-composite: intersect;
+}
+
+:where(.viewport[data-scroll-axis="x"]) {
+  --scroll-fade-y: 0px;
+  overflow-y: hidden;
+}
+
+:where(.viewport[data-scroll-axis="y"]) {
+  --scroll-fade-x: 0px;
+  overflow-x: hidden;
+}
+
+:where(.viewport):focus-visible {
+  outline: 2px solid var(--acc, currentColor);
+  outline-offset: calc(-2px - max(var(--scroll-fade-x), var(--scroll-fade-y)));
+}
+
+@media print {
+  :where(.viewport) { mask-image: none; }
+}

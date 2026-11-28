@@ -134,13 +134,13 @@
   .changes { min-height: 0; padding: 20px; }
 
   .changesBody {
+    --scroll-fade: 16px;
     contain: size;
     flex: 1;
     min-height: 0;
     height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
     padding-right: 4px;
   }
 
@@ -163,4 +163,8 @@
 @media print {
   .timeline, .timeline[data-stuck="true"] { position: static; width: 100%; margin-inline: 0; padding-top: 20px; box-shadow: none; }
   .timelineDate { display: none; }
+}
+
+@media (max-width: 1023px) {
+  .changesBody { --scroll-fade: 0px; overflow: visible; }
 }

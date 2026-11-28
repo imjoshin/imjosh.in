@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollView } from "./scroll-view";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import "./music-info.css";
 
@@ -104,7 +105,7 @@ export function MusicIntro() {
     <p>A listening history, one obsession at a time.</p>
     <dialog ref={dialog} id={id} className="music-info-dialog" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`} onClose={() => setOpen(false)} onPointerDown={event => { backdropDown.current = event.target === event.currentTarget; }} onClick={event => { if (backdropDown.current && event.target === event.currentTarget) dialog.current?.close(); }}>
       <button type="button" className="music-info-close" aria-label="Close music information" autoFocus onClick={() => dialog.current?.close()}><Icon><path d="m6 6 12 12M6 18 18 6" /></Icon></button>
-      <div ref={scroll} className="music-info-scroll"><MusicInfoContent titleId={`${id}-title`} descriptionId={`${id}-description`} /></div>
+      <ScrollView axis="y" ref={scroll} className="music-info-scroll" role="region" aria-label="Music page information" tabIndex={0}><MusicInfoContent titleId={`${id}-title`} descriptionId={`${id}-description`} /></ScrollView>
     </dialog>
     <noscript><style>{".music-info-trigger { display: none; }"}</style><details className="music-info-fallback"><summary>How this page works</summary><p>Spotify’s historical archive was downloaded on November 26, 2026. New Spotify activity is checked every minute; listening totals, charts, and rankings refresh every ten minutes. Favorites and library refresh daily. A Google export is still pending for the missing Google Play Music and YouTube Music history. Original records and account details stay private.</p></details></noscript>
   </div>;

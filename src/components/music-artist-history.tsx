@@ -10,6 +10,7 @@ import { MusicLink, useDismissMusicHover } from "./music-entity-link";
 import { analyticsContext, analyticsDataAttributes } from "@/lib/analytics-context";
 import { hasMissingMusicHistory, musicHistoryGap } from "@/lib/music/history-gap";
 import { MusicHistoryGapNotice } from "./music-history-gap";
+import { ScrollView } from "./scroll-view";
 
 const groupLabels = { "all-time": "All time favorites", recent: "Recent interests", past: "A moment in time" };
 const number = new Intl.NumberFormat("en-US");
@@ -123,16 +124,25 @@ function ArtistHistoryContent({ data }: { data: MusicArtistHistoryDataset }) {
 
   return <section data-analytics-section="artist_history" data-analytics-chart="artist_history" data-analytics-metric="artists" data-analytics-period="all" id="music-artist-history" className="music-artist-history panel min-w-0 overflow-hidden rounded-[26px] p-5 sm:p-7" aria-labelledby={headingId}>
     <div className="mb-6"><p className="music-label">Some favorites last a season. Others last years.</p><h2 id={headingId} className="mt-3 font-display text-[clamp(38px,4vw,46px)] leading-none tracking-[-.025em]">The long <em className="text-accent">haul.</em></h2><p className="mt-3 max-w-[74ch] text-[14px] leading-relaxed text-muted">Seasonal favorites across the whole listening history. Brighter cells mean a bigger share of that season.</p></div>
-    <div className="music-artist-scroll" role="region" aria-label="All-time seasonal artist heatmap" tabIndex={0} onScroll={event => event.currentTarget.style.setProperty("--artist-scroll-left", `${event.currentTarget.scrollLeft}px`)}>
+    <div className="music-artist-layout">
+      <div className="music-artist-labels">
+        <div className="music-artist-grid-row music-artist-axis">Artist</div>
+        {data.groups.filter(group => group.artists.length).map(group => <div key={group.key} data-analytics-item-group={group.key}>
+          <h3 className="music-artist-group">{groupLabels[group.key]}</h3>
+          {group.artists.map((artist, artistIndex) => <div key={artist.key} className="music-artist-grid-row" data-analytics-item-rank={artistIndex + 1}>
+            <span className="music-artist-name" onPointerEnter={dismiss} onFocus={dismiss}><MusicLink entity={{ kind: "artist", name: artist.name, url: artist.url }} className="block w-fit max-w-full truncate text-[14px] leading-[1.3]">{artist.name}</MusicLink></span>
+          </div>)}
+        </div>)}
+      </div>
+    <ScrollView axis="x" className="music-artist-scroll" role="region" aria-label="All-time seasonal artist heatmap" tabIndex={0}>
       <div className="music-artist-grid" style={{ "--artist-season-count": data.buckets.length } as CSSProperties}>
         {gap && <div className="music-artist-gap-track" aria-hidden="true"><div className="music-history-gap music-artist-gap" data-active={!!active && hasMissingMusicHistory(data.buckets[active.index].key) || undefined} data-start={gap.startsHere || undefined} data-end={gap.endsHere || undefined} style={{ left: `${gap.start * 100}%`, width: `${(gap.end - gap.start) * 100}%` }} /></div>}
-        <div className="music-artist-grid-row music-artist-axis"><span>Artist</span><ArtistHistoryYears buckets={data.buckets} /></div>
+        <div className="music-artist-grid-row music-artist-axis"><ArtistHistoryYears buckets={data.buckets} /></div>
         {data.groups.filter(group => group.artists.length).map(group => <div key={group.key} data-analytics-item-group={group.key}>
-          <h3 className="music-artist-group"><span>{groupLabels[group.key]}</span><span aria-hidden="true" /></h3>
+          <div className="music-artist-group music-artist-divider" aria-hidden="true"><span /></div>
           {group.artists.map((artist, artistIndex) => {
             const colors = artist.seasonPlays.map((plays, index) => artistSeasonColor(plays, data.buckets[index].plays));
             return <div key={artist.key} data-analytics-item-rank={artistIndex + 1} className="music-artist-grid-row">
-              <span className="music-artist-name" onPointerEnter={dismiss} onFocus={dismiss}><MusicLink entity={{ kind: "artist", name: artist.name, url: artist.url }} className="block w-fit max-w-full truncate text-[14px] leading-[1.3]">{artist.name}</MusicLink></span>
               <div className="music-artist-cells" role="group" aria-label={`Explore ${artist.name} by season`} aria-describedby={active?.artist.key === artist.key ? tooltipId : undefined} tabIndex={0} onKeyDown={event => keyboard(event, artist)} onBlur={dismiss} onPointerDown={touchDown} onPointerMove={event => { const start = touch.current; if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) touch.current = null; }} onPointerUp={event => touchUp(event, artist)} onPointerCancel={() => { touch.current = null; dismiss(); }}>
                 <div className="music-artist-cells-track">{data.buckets.map((bucket, index) => <span key={bucket.key} data-season-index={index} data-inspected={active?.artist.key === artist.key && active.index === index || undefined} className="music-artist-cell" style={{ "--heat-before": colors[index - 1] || "transparent", "--heat-current": colors[index], "--heat-after": colors[index + 1] || "transparent" } as CSSProperties} onPointerEnter={event => { if (event.pointerType !== "touch") { if (dismissed.current !== event.currentTarget) dismissed.current = null; inspect(artist, index, event.currentTarget, "hover"); } }} onPointerLeave={event => { if (dismissed.current === event.currentTarget) dismissed.current = null; if (event.pointerType !== "touch") dismiss(); }} onClick={event => { if (pointerType.current !== "touch") { dismissed.current = null; event.currentTarget.closest<HTMLElement>(".music-artist-cells")?.focus({ preventScroll: true }); inspect(artist, index, event.currentTarget, "click"); } }} />)}</div>
               </div>
@@ -140,6 +150,7 @@ function ArtistHistoryContent({ data }: { data: MusicArtistHistoryDataset }) {
           })}
         </div>)}
       </div>
+    </ScrollView>
     </div>
     <div className="music-artist-legend mt-5"><span><i className="music-artist-scale" aria-hidden="true" />Less to more of the season</span><span><i className="music-artist-empty" aria-hidden="true" />No recorded history</span></div>
     <p className="mt-3 text-[12px] leading-relaxed text-muted">Four cells per year: winter, spring, summer, autumn. Recent interests reached the top five in the last eight seasons.</p>

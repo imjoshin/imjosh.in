@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollView } from "./scroll-view";
 import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { useArtistCollection, useArtistProfile } from "./use-artist-collection";
@@ -79,8 +80,8 @@ function SectionHeading({ id, label, title }: { id: string; label: string; title
 }
 function ArtistRecordings({ profile, kind }: { profile: MusicArtistProfile; kind: "track" | "album" }) {
   const recordings: MusicArtistRecording[] = (kind === "track" ? profile.tracks : profile.albums).slice(0, 100);
-  return <section className="panel artist-recordings" data-analytics-view={`artist_${kind}s`} data-analytics-metric={`${kind}s`} aria-label={`Favorite ${kind}s`}><div className="artist-list-heading"><h3 className="font-display text-[36px]">Favorite <em className="text-accent">{kind === "track" ? "tracks." : "albums."}</em></h3><span className="artist-note">All time</span></div><div className="music-ranking-scroll" role="region" tabIndex={0} aria-label={`Favorite ${kind}s list`}><ol>{recordings.map((recording, index) => {
+  return <section className="panel artist-recordings" data-analytics-view={`artist_${kind}s`} data-analytics-metric={`${kind}s`} aria-label={`Favorite ${kind}s`}><div className="artist-list-heading"><h3 className="font-display text-[36px]">Favorite <em className="text-accent">{kind === "track" ? "tracks." : "albums."}</em></h3><span className="artist-note">All time</span></div><ScrollView axis="y" className="music-ranking-scroll" role="region" tabIndex={0} aria-label={`Favorite ${kind}s list`}><ol>{recordings.map((recording, index) => {
     const entity = profile.entities[recording.key], image = spotifyImage(recording.image);
     return <li key={recording.key} data-analytics-item-rank={index + 1}><span className="artist-recording-rank" aria-hidden="true">{index + 1}</span><span className="artist-recording-art" aria-hidden="true" style={musicPlaceholderStyle(recording.name)}>{image ? <img src={image} width="48" height="48" alt="" loading="lazy" /> : recording.name[0]}</span><div className="min-w-0 flex-1"><MusicLink entity={{ kind, name: recording.name, artists: recording.artists, url: recording.url, image: recording.image }} details={entity} className="artist-recording-name">{recording.name}</MusicLink><p className="artist-note">{kind === "album" ? `${number(recording.tracks)} ${recording.tracks === 1 ? "song" : "songs"}` : recording.artists.join(", ")}</p></div><div className="artist-recording-count"><strong>{number(recording.plays)}</strong><span>{percent(recording.plays, profile.plays)}</span></div></li>;
-  })}</ol></div>{!recordings.length && <p className="artist-note py-5">No verified {kind} metadata is available for these recorded plays yet.</p>}</section>;
+  })}</ol></ScrollView>{!recordings.length && <p className="artist-note py-5">No verified {kind} metadata is available for these recorded plays yet.</p>}</section>;
 }

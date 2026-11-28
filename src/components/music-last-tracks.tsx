@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollView } from "./scroll-view";
 import type { MusicRecentTrack } from "@/lib/music/types";
 import { spotifyImage } from "@/lib/music/entity-links";
 import { musicPlaceholderStyle } from "@/lib/music/placeholder";
@@ -8,7 +9,7 @@ import { useMusicListMotion } from "./music-motion";
 
 function RecentTrackStrip({ tracks }: { tracks: MusicRecentTrack[] }) {
   const motion = useMusicListMotion(tracks.map((track, index) => ({ key: track.id, track, rank: index + 1 })), 0);
-  return <div className="music-last-tracks-viewport" role="region" aria-label="Recent Spotify tracks, newest first" tabIndex={0}>
+  return <ScrollView axis="x" className="music-last-tracks-viewport" role="region" aria-label="Recent Spotify tracks, newest first" tabIndex={0}>
     <div className="music-last-tracks-collection" style={motion.containerStyle}><ol ref={motion.setRoot} className="music-last-tracks-list">{motion.rows.map(({ item: { key, track, rank }, phase }) => <li ref={motion.bind(key)} key={key} data-analytics-item-rank={rank} className="music-last-track" data-phase={phase} aria-hidden={phase === "exit" || undefined} inert={phase === "exit" || undefined} style={phase === "exit" ? motion.exitStyle(key) : undefined}>
       <MusicLink entity={{ kind: "track", ...track }} analyticsSlot="cover" className="relative block rounded-[14px]">
         <span className="music-cover block aspect-square w-full rounded-[14px]" style={musicPlaceholderStyle(track.name)}>{spotifyImage(track.image) ? <img src={spotifyImage(track.image)} width="180" height="180" alt="" /> : <span aria-hidden="true">♫</span>}</span>
@@ -16,7 +17,7 @@ function RecentTrackStrip({ tracks }: { tracks: MusicRecentTrack[] }) {
       <h3 className="mt-3 truncate text-[14px] font-medium"><MusicLink entity={{ kind: "track", ...track }}>{track.name}</MusicLink></h3>
       <p className="mt-1 truncate text-[13px] text-muted"><MusicArtists names={track.artists} /></p>
     </li>)}</ol></div>
-  </div>;
+  </ScrollView>;
 }
 
 export function MusicLastTracks({ tracks }: { tracks: MusicRecentTrack[] }) {

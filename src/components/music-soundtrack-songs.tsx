@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollView } from "./scroll-view";
 import { useEffect, useRef, useState } from "react";
 import type { MusicSongsDataset, SoundtrackMetric } from "@/lib/music/types";
 import { musicPlaceholderStyle } from "@/lib/music/placeholder";
@@ -60,7 +61,7 @@ export function MusicSoundtrackSongs({ selection, file, api, bucketLabel, rangeL
         <button type="button" className="shrink-0 rounded-md px-2 py-1 text-[13px] text-muted hover:text-ink" onClick={close} aria-label="Close song list">Close</button>
       </div>
       <p className="mt-3 text-[13px] text-muted" aria-live="polite">{data ? `${number(songs.reduce((sum, song) => sum + song.count, 0))} plays · ${number(songs.length)} songs` : "Songs in this selection"}</p>
-      <div ref={scroller} className="music-soundtrack-song-list mt-4" role="region" tabIndex={0} aria-label="Selected songs" aria-busy={updating}>
+      <ScrollView axis="y" ref={scroller} className="music-soundtrack-song-list mt-4" role="region" tabIndex={0} aria-label="Selected songs" aria-busy={updating}>
         {updating && <p role="status" className="pb-3 text-[13px] text-muted">{data ? "Updating songs…" : "Loading songs…"}</p>}
         {failed ? <p role="status" className="text-[13px] text-muted">Song details are unavailable. Close and select this entry to retry.</p> : !file ? <p className="text-[13px] text-muted">Song details are being updated.</p> : data && !songs.length ? <p className="text-[13px] text-muted">No recorded songs for this selection.</p> : null}
         <ol>{songs.map((song, index) => <li data-analytics-item-rank={index + 1} key={song.key} className="music-soundtrack-song">
@@ -68,7 +69,7 @@ export function MusicSoundtrackSongs({ selection, file, api, bucketLabel, rangeL
           <div className="min-w-0 flex-1"><MusicLink entity={song.entity} details={song.entity} className="block w-fit max-w-full truncate text-[14px] font-medium">{song.entity.name}</MusicLink><p className="mt-1 truncate text-[12px] text-muted"><MusicArtists names={song.entity.artists || []} details={data?.entities} /></p></div>
           <span className="shrink-0 text-[13px] tabular-nums text-muted">{number(song.count)}<span className="sr-only"> plays</span></span>
         </li>)}</ol>
-      </div>
+      </ScrollView>
     </div>
   </aside>;
 }

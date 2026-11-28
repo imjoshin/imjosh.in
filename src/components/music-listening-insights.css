@@ -9,15 +9,15 @@
 .music-insight-tracks { margin-top: 16px; font-size: 13px; }
 .music-insight-tracks summary { width: fit-content; cursor: pointer; color: var(--mute); }
 .music-insight-tracks summary:hover { color: var(--acc); }
-.music-insight-tracks ol { max-height: 280px; margin-top: 12px; padding-inline: 4px 8px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.music-insight-track-scroll { max-height: calc(280px + 2 * var(--scroll-fade-y)); margin-top: 12px; padding-inline: 4px 8px; margin-inline: -4px -8px; overflow: auto; overscroll-behavior: contain; }
 .music-insight-tracks li { display: grid; grid-template-columns: 20px minmax(0, 1fr) max-content; gap: 12px; align-items: start; padding-block: 10px; border-bottom: 1px solid var(--line); }
 .music-insight-tracks li:last-child { border: 0; }
 .music-insight-tracks li a { overflow-wrap: anywhere; }
-.music-week-scroll { overflow-x: auto; padding: 5px; margin-inline: -5px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.music-week-scroll { overflow-x: auto; padding-block: 5px; margin-block: -5px; }
 .music-chart-surface.music-week-surface { touch-action: auto; }
 .music-week-grid { display: grid; min-width: 560px; grid-template-columns: 38px repeat(24, minmax(0, 1fr)); gap: 5px; }
 .music-week-hour { min-height: 20px; white-space: nowrap; color: var(--mute); font-size: 11px; }
-.music-week-day { position: sticky; left: 0; z-index: 1; align-self: center; border-radius: 3px; background: color-mix(in srgb, var(--bg) 95%, transparent); color: var(--mute); font-size: 12px; }
+.music-week-day { position: sticky; left: var(--scroll-fade-x); z-index: 1; align-self: center; border-radius: 3px; background: color-mix(in srgb, var(--bg) 95%, transparent); color: var(--mute); font-size: 12px; }
 .music-week-cell { position: relative; min-height: 25px; border-radius: 4px; outline-offset: 1px; }
 .music-week-cell::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--acc); opacity: var(--cell-opacity); transition: opacity .18s; }
 .music-week-cell[data-active] { outline: 2px solid var(--acc); }
@@ -41,3 +41,5 @@
 @media (prefers-reduced-motion: reduce) { .music-week-cell::before, .music-depth-bar button > span { transition: none; } }
 
 .music-depth-name { display: block; width: fit-content; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.music-depth-scroll { --scroll-fade: 0px; }
