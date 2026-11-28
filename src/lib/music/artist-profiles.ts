@@ -61,8 +61,10 @@ export function aggregateArtistProfiles(input: Listen[], entities: Record<string
       const months = catalog.tracks[trackKey] ||= {}; months[month] = (months[month] || 0) + 1;
       if (!row.track.album) continue;
       const key = musicEntityKey("album", row.track.album, row.track.albumArtists?.length ? row.track.albumArtists : row.track.artists);
-      const album = catalog.albums[key] ||= { months: {}, tracks: [] };
+      const album = catalog.albums[key] ||= { months: {}, tracks: [], years: {} };
       album.months[month] = (album.months[month] || 0) + 1;
+      const year = album.years![date.year] ||= {};
+      year[trackKey] = (year[trackKey] || 0) + 1;
       const recording = album.tracks.find(track => track.key === trackKey);
       if (recording) recording.plays++; else album.tracks.push({ key: trackKey, plays: 1 });
     }

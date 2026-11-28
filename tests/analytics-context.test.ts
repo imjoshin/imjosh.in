@@ -113,3 +113,16 @@ test("artist catalog inspections preserve source profile, recording, month, and 
   assert.equal(portal.item_name, "Song");
   assert.equal(portal.item_artists, "Artist, Guest");
 });
+
+test("artist experiment links preserve active-year and scatter inspection context", () => {
+  const profile = node({ "data-analytics-item-type": "artist", "data-analytics-item-name": "Artist", "data-analytics-period": "all" });
+  const yearly = node({ "data-analytics-section": "artist_year_favorites", "data-analytics-chart": "artist_year_favorites", "data-analytics-metric": "plays" }, profile);
+  const year = node({ "data-analytics-period": "2025", "data-analytics-bucket": "2025", "data-analytics-item-group": "profile-id:2025:album", "data-analytics-item-rank": "1" }, yearly);
+  const captured = musicInspectionContext(year, { kind: "album", name: "Album", artists: ["Artist"] }, "keyboard");
+  const portal = analyticsContext(node(analyticsDataAttributes(captured)));
+  assert.equal(portal.period, "2025"); assert.equal(portal.bucket, "2025"); assert.equal(portal.item_group, "profile-id:2025:album");
+  assert.equal(portal.item_name, "Album"); assert.equal(portal.item_rank, 1);
+  const scatter = node({ "data-analytics-section": "artist_obsessions", "data-analytics-chart": "artist_obsessions", "data-analytics-metric": "plays_active_months", "data-analytics-item-group": "profile-id", "data-analytics-bucket": "song-key" }, profile);
+  const song = analyticsContext(node(analyticsDataAttributes(musicInspectionContext(scatter, { kind: "track", name: "Song", artists: ["Artist"] }, "touch"))));
+  assert.equal(song.period, "all"); assert.equal(song.chart, "artist_obsessions"); assert.equal(song.bucket, "song-key"); assert.equal(song.item_group, "profile-id");
+});

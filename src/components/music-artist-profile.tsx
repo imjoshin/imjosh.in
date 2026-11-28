@@ -9,6 +9,7 @@ import { ListeningChart } from "./music-history-charts";
 import { ArtistLifetimeChart } from "./music-artist-charts";
 import { MusicArtistConcentration } from "./music-listening-insights";
 import { MusicArtistSoundtrack } from "./music-artist-soundtrack";
+import { MusicArtistObsessions, MusicArtistYearFavorites } from "./music-artist-experiments";
 import { artistAlbumConcentration, artistListeningInterpretation } from "@/lib/music/artist-catalog";
 import { artistProfileDataset } from "@/lib/music/artist-profile-view";
 import { formatListeningTime } from "@/lib/music/listening-time";
@@ -58,7 +59,7 @@ function ArtistProfileContent({ artist, profile, totalPlays, generatedAt }: { ar
       { key: profile.id, name: artist.name, label: "The whole discography", plays: profile.plays, tracks: profile.tracks, url: artist.url, image: artist.image },
       ...albums.map((album, index) => ({ ...album, dividerBefore: index === 0, rank: index + 1 })),
     ]} description={artistListeningInterpretation(profile) + (albums.length ? " Below: the same split for albums with at least five different recorded tracks." : "")} />
-    {artist.rank <= 100 && profile.catalog && <MusicArtistSoundtrack profile={profile} generatedAt={generatedAt} />}
+    {artist.rank <= 100 && profile.catalog && <><MusicArtistSoundtrack profile={profile} generatedAt={generatedAt} /><MusicArtistObsessions profile={profile} /><MusicArtistYearFavorites profile={profile} generatedAt={generatedAt} /></>}
     <section className="artist-section" aria-labelledby="artist-milestones-heading" data-analytics-view="artist_milestones"><SectionHeading id="artist-milestones-heading" label="A few things to remember" title="Little milestones." /><dl className="artist-milestones">{[
       ["Busiest year", peakYear?.key || "Unavailable", `${number(peakYear?.plays || 0)} recorded plays`],
       ["Busiest month", peakMonth ? month(peakMonth.key) : "Unavailable", `${number(peakMonth?.plays || 0)} recorded plays`],

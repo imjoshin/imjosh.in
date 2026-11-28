@@ -65,6 +65,19 @@
 .artist-series-label[aria-pressed="true"] { border-color: var(--acc); color: var(--acc); background: color-mix(in srgb, var(--acc) 8%, transparent); }
 .artist-catalog-depth .music-depth-rows { max-height: 640px; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-gutter: stable; padding: 4px; }
 .artist-catalog-depth .music-depth-rows > [data-divider-before] { border-top: 1px solid var(--line); padding-top: 24px; margin-top: 9px; }
+.artist-obsessions svg { height: 360px; }
+.artist-obsessions-legend { margin-top: 16px; max-height: 150px; }
+.artist-year-columns, .artist-year-row { display: grid; grid-template-columns: 100px minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+.artist-year-columns { margin-top: 28px; padding: 0 8px 12px; color: var(--mute); font-size: 12px; }
+.artist-year-scroll { position: relative; max-height: 600px; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; scrollbar-width: thin; padding: 0 8px; }
+.artist-year-row { padding: 22px 0; border-top: 1px solid var(--line); }
+.artist-year-label { font-family: var(--font-display), Georgia, serif; font-size: 30px; line-height: 1.1; }
+.artist-year-gap { color: var(--mute); font-size: 11px; margin-top: 8px; line-height: 1.4; }
+.artist-year-recording { display: flex; min-width: 0; align-items: center; gap: 12px; }
+.artist-year-name { display: block; width: fit-content; max-width: 100%; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.artist-year-art { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 10px; flex: none; overflow: hidden; }
+.artist-year-art img { width: 100%; height: 100%; object-fit: cover; }
+.artist-year-mobile-label { display: none; }
 .artist-milestones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .artist-milestones > div { padding: 24px; border-radius: 20px; }
 .artist-collection-note { max-width: 90ch; border-top: 1px solid var(--line); padding-top: 24px; }
@@ -101,5 +114,11 @@
   .artist-recordings ol > li { gap: 9px; }
   .artist-recording-rank { width: 14px; }
   .artist-recording-art { width: 36px; height: 36px; }
+  .artist-year-columns { display: none; }
+  .artist-year-scroll { margin-top: 24px; max-height: 660px; }
+  .artist-year-row { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .artist-year-row > div:first-child { display: flex; align-items: baseline; flex-wrap: wrap; gap: 12px; }
+  .artist-year-mobile-label { display: block; margin-bottom: 8px; }
+  .artist-year-gap { margin-top: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .artist-result { transition: none; } }

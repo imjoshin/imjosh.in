@@ -89,7 +89,7 @@ export interface MusicArtistDirectory {
 export interface MusicArtistRecording extends RankedMusic { tracks: number }
 export interface MusicArtistCatalog {
   tracks: Record<string, Record<string, number>>;
-  albums: Record<string, { months: Record<string, number>; tracks: { key: string; plays: number }[] }>;
+  albums: Record<string, { months: Record<string, number>; tracks: { key: string; plays: number }[]; years?: Record<string, Record<string, number>> }>;
 }
 /** Content-addressed lifetime aggregates. The manifest supplies the collection date. */
 export interface MusicArtistProfile {
