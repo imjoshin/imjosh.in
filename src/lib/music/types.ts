@@ -124,7 +124,7 @@ export interface MusicStats {
   hours: number[];
   /** Measured duration and calendar-day denominators; absent in older summaries. */
   listeningTime?: MusicListeningTime;
-  /** Seasonal leaders beyond the global all-time top five; absent in older summaries. */
+  /** Artists unique to one season's top twenty within the period; absent in older summaries. */
   seasonUnique?: MusicSeasonUnique[];
   /** Compact listening-pattern aggregates; absent in older summaries. */
   insights?: MusicListeningInsights;

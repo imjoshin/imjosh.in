@@ -14,24 +14,60 @@ function plays(count: number, name: string, date: string, genres = ["indie pop"]
 const favorites = () => Array.from({ length: 5 }, (_, index) => plays(100 + index, `Lifetime ${index}`, "2020-01-15T12:00:00Z")).flat();
 const seasonal = (rows: Listen[], period = "all", at = now) => aggregateMusic(rows, at).datasets[`all/${period}`].stats.seasonUnique!;
 
-test("season unique removes the global lifetime five before filling each table, totals seasons across years, and allows repeat artists", () => {
+test("season unique removes top-twenty overlaps within the selected period and keeps eligible lifetime favorites", () => {
   const rows = [...favorites(), ...plays(10, "Returning", "2025-04-01T12:00:00Z"), ...plays(11, "Returning", "2026-04-01T12:00:00Z"), ...plays(2, "Returning", "2026-07-01T12:00:00Z"),
     ...Array.from({ length: 8 }, (_, index) => plays(9 - index, `Spring ${index}`, "2026-04-01T12:00:00Z")).flat()];
   const before = JSON.stringify(rows), all = seasonal(rows);
   assert.deepEqual(all.map(s => s.season), ["winter", "spring", "summer", "autumn"]);
-  assert.deepEqual(all[1].artists.map(a => [a.name, a.plays]), [["Returning", 21], ["Spring 0", 9], ["Spring 1", 8], ["Spring 2", 7], ["Spring 3", 6]]);
-  assert.equal(all[2].artists[0].name, "Returning");
-  assert.ok(all.every(s => s.artists.every(a => !a.name.startsWith("Lifetime"))));
+  assert.deepEqual(all[1].artists.map(a => [a.name, a.plays]), [["Spring 0", 9], ["Spring 1", 8], ["Spring 2", 7], ["Spring 3", 6], ["Spring 4", 5]]);
+  assert.deepEqual(all[2].artists, []);
+  assert.equal(all[0].artists.length, 5);
+  assert.ok(all[0].artists.every(a => a.name.startsWith("Lifetime")));
   assert.ok(all.every(s => s.status === "ready"));
   assert.equal(seasonal(rows, "2025")[1].artists[0].plays, 10);
+  assert.ok(seasonal(rows, "2026").every(s => s.artists.every(a => a.name !== "Returning")));
   assert.equal(JSON.stringify(rows), before);
-  // Lifetime exclusion also applies in platform-specific datasets.
-  assert.ok(aggregateMusic(rows, now).datasets["spotify/all"].stats.seasonUnique!.every(s => s.artists.every(a => !a.name.startsWith("Lifetime"))));
+  assert.deepEqual(aggregateMusic(rows, now).datasets["spotify/all"].stats.seasonUnique, all);
+});
+
+test("top-twenty membership is fixed before overlap removal, including normalized aliases and rank twenty", () => {
+  const rows = [
+    ...Array.from({ length: 19 }, (_, i) => [...plays(30 - i, `Shared ${i}`, "2026-04-01T12:00:00Z"), ...plays(30 - i, `SHARED ${i}`, "2026-07-01T12:00:00Z")]).flat(),
+    ...plays(2, "Spring twentieth", "2026-04-01T12:00:00Z"), ...plays(1, "Spring twenty-first", "2026-04-01T12:00:00Z"),
+    ...plays(2, "Summer twentieth", "2026-07-01T12:00:00Z"),
+  ];
+  const data = seasonal(rows, "2026");
+  assert.deepEqual(data[1].artists.map(a => a.name), ["Spring twentieth"]);
+  assert.deepEqual(data[2].artists.map(a => a.name), ["Summer twentieth"]);
+});
+
+test("plays below another season's top twenty do not disqualify an artist", () => {
+  const rows = [...plays(10, "Spring favorite", "2026-04-01T12:00:00Z"), ...plays(1, "Spring favorite", "2026-07-01T12:00:00Z"),
+    ...Array.from({ length: 20 }, (_, i) => plays(2 + i, `Summer ${i}`, "2026-07-01T12:00:00Z")).flat()];
+  const data = seasonal(rows, "2026");
+  assert.deepEqual(data[1].artists.map(a => [a.name, a.plays]), [["Spring favorite", 10]]);
+  assert.equal(data[2].artists.length, 5);
+  assert.ok(data[2].artists.every(a => a.name !== "Spring favorite"));
+});
+
+test("overlap checks include recorded rankings from unfinished seasons", () => {
+  const rows = [...plays(3, "Shared", "2026-04-01T12:00:00Z"), ...plays(1, "Shared", "2026-10-01T12:00:00Z"), ...plays(2, "Spring only", "2026-04-01T12:00:00Z")];
+  const data = seasonal(rows, "2026");
+  assert.deepEqual(data[1].artists.map(a => a.name), ["Spring only"]);
+  assert.equal(data[3].status, "incomplete");
+  assert.deepEqual(data[3].artists, []);
+});
+
+test("platform-specific top twenties use only that platform's listens", () => {
+  const other = plays(1, "Shared", "2026-07-01T12:00:00Z").map(row => ({ ...row, platform: "google-play-music" as const }));
+  const data = aggregateMusic([...plays(3, "Shared", "2026-04-01T12:00:00Z"), ...other], now).datasets;
+  assert.deepEqual(data["all/2026"].stats.seasonUnique![1].artists, []);
+  assert.deepEqual(data["spotify/2026"].stats.seasonUnique![1].artists.map(a => a.name), ["Shared"]);
 });
 
 test("season years honor Eastern boundaries and assign December to the following winter", () => {
   const dates = ["2025-12-01T04:59:59Z", "2025-12-01T05:00:00Z", "2026-03-01T04:59:59Z", "2026-03-01T05:00:00Z", "2026-12-01T05:00:00Z"];
-  const rows = [...favorites(), ...dates.flatMap(date => plays(1, "Boundary", date))];
+  const rows = dates.flatMap((date, i) => plays(1, ["Autumn", "Winter", "Winter", "Spring", "Winter"][i], date));
   const data = seasonal(rows, "2026", new Date("2026-12-02T12:00:00Z"));
   assert.equal(data[0].artists[0].plays, 2);
   assert.equal(data[1].artists[0].plays, 1);
@@ -67,6 +103,14 @@ test("rolling-year counts use exact timestamp cutoffs and all public exclusions,
   assert.equal(seasons[3].artists.find(a => a.name === "Cutoff")?.plays, 1);
   assert.deepEqual(seasons[1].artists.map(a => a.plays), [1, 1]);
   for (const forbidden of ["PRIVATE-ORIGINAL", "rawRef", "playedAt", "msPlayed", "Private", "Podcast", "Disney", "Kids", "Future"]) assert.equal(JSON.stringify(seasons).includes(forbidden), false);
+});
+
+test("public exclusions and rolling cutoffs apply before overlap checks", () => {
+  const cutoff = new Date(now.getTime() - 365 * 86400000);
+  const rows = [...plays(2, "Safe", "2026-04-02T12:00:00Z"), ...plays(30, "Safe", "2026-07-02T12:00:00Z", ["kids music"]),
+    ...plays(1, "Safe", new Date(cutoff.getTime() - 1).toISOString())];
+  assert.deepEqual(seasonal(rows, "365d")[1].artists.map(a => [a.name, a.plays]), [["Safe", 2]]);
+  assert.deepEqual(seasonal(rows)[1].artists, []);
 });
 
 test("seasonal ties are deterministic and empty archives retain four honest empty tables", () => {

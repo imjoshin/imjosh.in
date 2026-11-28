@@ -33,9 +33,5 @@
 .music-season-status { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; text-align: center; padding: 16px 6px; }
 .music-season-status p:first-child { font: 25px/1.1 var(--font-display); text-wrap: balance; }
 .music-season-status p:last-child { color: var(--mute); font-size: 13px; line-height: 1.6; text-wrap: balance; }
-.music-season-flourish { display: block; width: 32px; height: 3px; margin: 10px auto 0; border-radius: 50%; background: var(--season-color); opacity: .5; }
-.music-season-card[data-season="spring"] .music-season-flourish { width: 24px; border-radius: 100% 0; transform: rotate(-8deg); }
-.music-season-card[data-season="summer"] .music-season-flourish { width: 24px; height: 5px; border-radius: 0 0 50% 50%; }
-.music-season-card[data-season="autumn"] .music-season-flourish { width: 27px; transform: rotate(-8deg); }
 @media (max-width: 1100px) { .music-season-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 540px) { .music-season-grid { grid-template-columns: minmax(0, 1fr); } .music-season-card { padding-inline: 24px; } }
