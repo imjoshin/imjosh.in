@@ -56,7 +56,19 @@ function ArtistProfileContent({ artist, profile, totalPlays, generatedAt, entran
   const topFive = profile.tracks.slice(0, 5).reduce((sum, track) => sum + track.plays, 0);
   const albums = artist.rank <= 100 && profile.catalog ? artistAlbumConcentration(profile).filter(album => album.tracks.length >= 5) : [];
   return <MusicHoverProvider initialData={hover} api={false} resetKey={artist.id}><div className="artist-profile" data-entrance={entrance} data-analytics-item-type="artist" data-analytics-item-name={artist.name} data-analytics-item-artists={artist.name} data-analytics-period="all">
-    <header className="artist-profile-hero" data-analytics-view="artist_profile"><MusicArtistAvatar name={artist.name} image={artist.image} large /><div className="min-w-0"><p className="music-label">Every era. Every recorded listen.</p><h1 className="artist-name">{artist.name}</h1><div className="artist-genre-tags" aria-label="Artist genres">{artist.genres.map(genre => <span key={genre}>{genre}</span>)}</div><a href={spotifyEntityUrl({ kind: "artist", name: artist.name, url: artist.url })} target="_blank" rel="noopener noreferrer" className="pill mt-5">Find on Spotify<span className="sr-only"> (opens in a new tab)</span></a></div><dl className="artist-first-last"><div><dt className="music-label">First recorded listen</dt><dd>{date(profile.firstListen)}</dd></div><div><dt className="music-label">Last recorded listen</dt><dd>{date(profile.lastListen)}</dd></div></dl></header>
+    <header className="artist-profile-hero" data-analytics-view="artist_profile">
+      <MusicArtistAvatar name={artist.name} image={artist.image} large />
+      <div className="artist-profile-identity min-w-0">
+        <p className="music-label">Every era. Every recorded listen.</p>
+        <h1 className="artist-name">{artist.name}</h1>
+        {artist.genres.length > 0 && <div className="artist-genre-tags" aria-label="Artist genres">{artist.genres.map(genre => <span key={genre}>{genre}</span>)}</div>}
+        <a href={spotifyEntityUrl({ kind: "artist", name: artist.name, url: artist.url })} target="_blank" rel="noopener noreferrer" className="pill mt-5">Find on Spotify<span className="sr-only"> (opens in a new tab)</span></a>
+      </div>
+      <dl className="artist-first-last">
+        <div><dt className="music-label">First recorded <span className="block sm:inline">listen</span></dt><dd>{date(profile.firstListen)}</dd></div>
+        <div><dt className="music-label">Last recorded <span className="block sm:inline">listen</span></dt><dd>{date(profile.lastListen)}</dd></div>
+      </dl>
+    </header>
     <section aria-label="Lifetime artist statistics" className="artist-stat-grid" data-analytics-view="artist_overview">{[
       ["Recorded plays", number(profile.plays), "Across the collection"],
       ["All-time rank", `#${number(artist.rank)}`, "Among artists by recorded plays"],
