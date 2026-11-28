@@ -83,10 +83,10 @@
 @media (max-width: 760px) {
   .music-info-flow { grid-template-columns: minmax(0, 1fr); padding: 22px 18px; }
   .music-info-input { display: block; padding-bottom: 48px; }
-  .music-info-sources { margin-left: 11.4286%; }
+  .music-info-sources { margin-right: 11.4286%; }
   .music-info-flow-lines { position: absolute; inset: 0; }
   .music-info-lines-desktop { display: none; }
-  .music-info-lines-mobile { display: block; }
+  .music-info-lines-mobile { display: block; transform: scaleX(-1); }
   .music-info-archive, .music-info-output { display: flex; flex-direction: column; align-items: center; }
   .music-info-archive::before { display: none; }
   .music-info-archive .music-info-orbit { position: relative; top: auto; left: auto; width: 72px; height: 72px; margin: 0 0 17px; transform: none; }
