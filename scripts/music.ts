@@ -13,6 +13,7 @@ import { deduplicate, digest } from "../src/lib/music/normalize.ts";
 import { generateArtistGenres, parseGenreOptions, pullArtistGenreInputs } from "./music/artist-genres.ts";
 import { ARTIST_IMAGES_FILE, mergeArtistImages, type ArtistImages } from "./music/artist-images.ts";
 import { savedMusicPlayback } from "./music/playback.ts";
+import { preparePublicMusic } from "./music/prepare.ts";
 
 const args = process.argv.slice(2), command = args.shift();
 const flag = (name: string) => { const index = args.indexOf(name); return index >= 0 ? args[index + 1] : undefined; };
@@ -132,22 +133,9 @@ try {
       const result = await publishMusic(prod.privateStore, prod.publicStore); console.log({ uploaded: count, listens: result.listens, datasets: result.datasets }); break;
     }
     case "prepare": {
-      if (!await localPublic.get("manifest.json")) {
-        try {
-          const origin = "https://imjosh.in/api/music";
-          const response = await fetch(origin, { signal: AbortSignal.timeout(15000) });
-          if (!response.ok) throw new Error("Production summaries not available yet");
-          const manifest = await response.json() as MusicManifest;
-          if (manifest.version !== 1 || !manifest.files) throw new Error("Unsupported public music manifest");
-          for (const file of Object.values(manifest.files)) {
-            if (!/^datasets\/[a-f0-9]{24}\.json$/.test(file)) throw new Error("Invalid public dataset filename");
-            const data = await fetch(`${origin}?file=${encodeURIComponent(file)}`, { signal: AbortSignal.timeout(15000) });
-            if (!data.ok) throw new Error("Production dataset not available");
-            await localPublic.set(file, new Uint8Array(await data.arrayBuffer()));
-          }
-          await writeJson(localPublic, "manifest.json", manifest);
-        } catch { await publishMusic(local, localPublic); }
-      }
+      console.log(await preparePublicMusic(localPublic, { source: process.env.NETLIFY_BLOBS_CONTEXT ? blobStore(PUBLIC_STORE) : undefined, onProgress(completed, total) {
+        if (completed % 500 === 0) console.log(`Prepared ${completed}/${total} public music datasets.`);
+      } }));
       await browserFiles(); break;
     }
     case "status": {
