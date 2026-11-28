@@ -20,16 +20,36 @@ function YouTubeMusicMark() {
 }
 
 function DataFlow() {
-  return <figure className="music-info-flow" aria-label="Spotify sends its historical archive and new plays to a listening collection, which powers this page. Google Play Music and YouTube Music history are pending.">
-    <div className="music-info-sources">
-      <div className="music-info-source music-info-source-spotify"><span className="music-info-service"><SpotifyMark /></span><div><p>Spotify</p><span>Archive + new plays</span></div><span className="music-info-connected">Connected</span></div>
-      <div className="music-info-source music-info-source-google"><div className="music-info-google-marks"><GoogleMusicMark /><YouTubeMusicMark /></div><div><p>Google Play Music<br />YouTube Music</p><span>History pending</span></div></div>
+  const id = useId();
+  const desktopLivePath = `${id}-live-desktop`;
+  const mobileLivePath = `${id}-live-mobile`;
+
+  return <figure className="music-info-flow" aria-label="Spotify Live Data and the Spotify listening archive feed one collection, which powers this page. Google Play Music and YouTube Music history are pending.">
+    <div className="music-info-input">
+      <div className="music-info-sources">
+        <div className="music-info-source music-info-source-live"><span className="music-info-service"><SpotifyMark /></span><div><p>Spotify Live Data</p><span>New plays, flowing in</span></div></div>
+        <div className="music-info-source"><span className="music-info-service"><SpotifyMark /></span><div><p>Spotify</p><span>Extended listening history</span></div></div>
+        <div className="music-info-source music-info-source-google"><div className="music-info-google-marks"><GoogleMusicMark /><YouTubeMusicMark /></div><div><p>Google Play Music<br />YouTube Music</p><span>History pending</span></div></div>
+      </div>
+      <div className="music-info-flow-lines" aria-hidden="true">
+        <svg className="music-info-lines-desktop" viewBox="0 0 64 276" preserveAspectRatio="none">
+          <path id={desktopLivePath} className="music-info-flow-active" d="M0 42H12Q28 42 28 58V122Q28 138 44 138H144" />
+          <path className="music-info-flow-active" d="M0 138H64" />
+          <path className="music-info-flow-pending" d="M0 234H12Q28 234 28 218V154Q28 138 44 138" />
+          <circle className="music-info-flow-particle" r="3.5"><animateMotion dur="3s" repeatCount="indefinite"><mpath href={`#${desktopLivePath}`} /></animateMotion></circle>
+        </svg>
+        <svg className="music-info-lines-mobile" viewBox="0 0 280 324" preserveAspectRatio="none">
+          <path id={mobileLivePath} className="music-info-flow-active" d="M32 42H20Q8 42 8 54V288Q8 300 20 300H128Q140 300 140 312V360" />
+          <path className="music-info-flow-active" d="M32 138H8" />
+          <path className="music-info-flow-pending" d="M32 234H8" />
+          <circle className="music-info-flow-particle" r="3"><animateMotion dur="3s" repeatCount="indefinite"><mpath href={`#${mobileLivePath}`} /></animateMotion></circle>
+        </svg>
+      </div>
     </div>
-    <div className="music-info-flow-lines" aria-hidden="true"><svg viewBox="0 0 70 150" preserveAspectRatio="none"><path className="music-info-flow-active" d="M0 37H20Q35 37 35 52V60Q35 75 50 75H70" /><path className="music-info-flow-pending" d="M0 118H20Q35 118 35 103V90Q35 75 50 75H70" /></svg><span /></div>
-    <div className="music-info-archive"><div className="music-info-orbit" aria-hidden="true"><span /><Icon><ellipse cx="12" cy="6" rx="7" ry="3" /><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" /></Icon></div><p>One collection</p><span>History, brought together</span></div>
+    <div className="music-info-archive"><div className="music-info-orbit" aria-hidden="true"><span /><Icon><ellipse cx="12" cy="6" rx="7" ry="3" /><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" /></Icon></div><p>One collection</p><span>Past and present, together</span></div>
     <div className="music-info-output-line" aria-hidden="true"><span /></div>
     <div className="music-info-output"><div className="music-info-mini-chart" aria-hidden="true">{[28, 46, 36, 65, 51, 78, 64, 90, 74].map((height, i) => <span key={i} style={{ height: `${height}%` }} />)}</div><p>My <em>music.</em></p><span>Your view into my listening</span></div>
-    <figcaption className="sr-only">Solid lines show the connected Spotify flow. The dashed line represents Google history that has not arrived yet.</figcaption>
+    <figcaption className="sr-only">A moving circle shows new Spotify plays continually joining the listening archive. Solid lines show connected sources; the dashed line represents Google history that has not arrived yet.</figcaption>
   </figure>;
 }
 
