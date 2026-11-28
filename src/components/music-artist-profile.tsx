@@ -3,6 +3,7 @@
 import { ScrollView } from "./scroll-view";
 import { useMemo } from "react";
 import { useArtistCollection, useArtistProfile } from "./use-artist-collection";
+import { useArtistProfilePresentation } from "./use-artist-profile-presentation";
 import { MusicArtistAvatar } from "./music-artist-avatar";
 import { MusicHoverProvider, MusicLink } from "./music-entity-link";
 import { ListeningChart } from "./music-history-charts";
@@ -17,6 +18,7 @@ import { musicPlaceholderStyle } from "@/lib/music/placeholder";
 import { spotifyEntityUrl, spotifyImage } from "@/lib/music/entity-links";
 import type { MusicArtistProfile, MusicArtistRecording, MusicArtistSummary, MusicEntityDataset } from "@/lib/music/types";
 import "./music-artists.css";
+import "./music-artist-entrance.css";
 
 const number = (value: number) => new Intl.NumberFormat("en-US").format(value);
 const percent = (value: number, total: number) => value > 0 && total > 0 && value / total * 100 < .1 ? "<0.1%" : `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(total ? value / total * 100 : 0)}%`;
@@ -24,15 +26,26 @@ const date = (value: string) => new Intl.DateTimeFormat("en-US", { timeZone: "UT
 const month = (value: string) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", year: "numeric", month: "long" }).format(new Date(`${value}-01T12:00:00Z`));
 
 export function MusicArtistProfileView({ id, initialArtist }: { id: string; initialArtist: MusicArtistSummary }) {
+  return <><ArtistProfileView key={id} id={id} initialArtist={initialArtist} /><noscript><h1 className="artist-name">{initialArtist.name}</h1><p className="artist-note">{number(initialArtist.plays)} recorded {initialArtist.plays === 1 ? "play" : "plays"} · #{initialArtist.rank} all time</p></noscript></>;
+}
+
+function ArtistProfileView({ id, initialArtist }: { id: string; initialArtist: MusicArtistSummary }) {
   const { data, error: collectionError, retry: retryCollection } = useArtistCollection();
   const { profile, collection, error, retry } = useArtistProfile(data, id);
   const artist = (collection || data)?.directory.artists.find(item => item.id === id);
+  const ready = !!(profile && artist && collection);
+  const failed = error || collectionError;
+  const presentation = useArtistProfilePresentation(ready, failed);
   if (!/^[a-f0-9]{24}$/.test(id) || data && !artist) return <div className="panel artist-empty"><h1 className="font-display text-[48px]">Artist not found</h1><p className="artist-note mt-4">This artist isn’t in the recorded listening history. Return to the artist list to find a familiar name.</p></div>;
-  if (!profile || !artist || !collection) return <div className="panel artist-empty"><p className="music-label">A closer listen.</p><h1 className="font-display text-[clamp(40px,7vw,80px)] leading-tight mt-4">{initialArtist.name}</h1><p className="artist-note mt-4">{number(initialArtist.plays)} recorded {initialArtist.plays === 1 ? "play" : "plays"} · #{initialArtist.rank} all time</p><p role="status" className="artist-note mt-4">{error || collectionError ? "This artist’s listening history is unavailable right now." : "Loading this artist’s recorded listening history…"}</p>{(error || collectionError) && <button type="button" className="pill mt-5" onClick={() => { retryCollection(); retry(); }}>Try again</button>}</div>;
-  return <>{(error || collectionError) && <p role="status" className="artist-note">The latest update is unavailable. Showing the saved artist profile. <button type="button" className="text-accent underline" onClick={() => { retryCollection(); retry(); }}>Try again</button></p>}<ArtistProfileContent key={id} artist={artist} profile={profile} totalPlays={collection.directory.totalPlays} generatedAt={collection.manifest.generatedAt} /></>;
+  if (!profile || !artist || !collection) {
+    if (failed) return <div className="panel artist-empty"><p className="music-label">A closer listen.</p><h1 className="font-display text-[clamp(40px,7vw,80px)] leading-tight mt-4">{initialArtist.name}</h1><p role="status" className="artist-note mt-4">This artist’s listening history is unavailable right now.</p><button type="button" className="pill mt-5" onClick={() => { retryCollection(); retry(); }}>Try again</button></div>;
+    return presentation === "loading" ? <div className="artist-profile-loader" role="status"><span className="artist-profile-spinner" aria-hidden="true" /><span className="sr-only">Loading {initialArtist.name}’s listening history…</span></div> : null;
+  }
+  if (presentation === "pending" || presentation === "loading") return null;
+  return <>{failed && <p role="status" className="artist-note">The latest update is unavailable. Showing the saved artist profile. <button type="button" className="text-accent underline" onClick={() => { retryCollection(); retry(); }}>Try again</button></p>}<ArtistProfileContent key={id} artist={artist} profile={profile} totalPlays={collection.directory.totalPlays} generatedAt={collection.manifest.generatedAt} entrance={presentation} /></>;
 }
 
-function ArtistProfileContent({ artist, profile, totalPlays, generatedAt }: { artist: MusicArtistSummary; profile: MusicArtistProfile; totalPlays: number; generatedAt: string }) {
+function ArtistProfileContent({ artist, profile, totalPlays, generatedAt, entrance }: { artist: MusicArtistSummary; profile: MusicArtistProfile; totalPlays: number; generatedAt: string; entrance: "instant" | "animated" }) {
   const dataset = useMemo(() => artistProfileDataset(profile, generatedAt), [profile, generatedAt]);
   const hover = useMemo<MusicEntityDataset>(() => ({ version: 1, generatedAt, timezone: profile.timezone, entities: profile.entities }), [profile, generatedAt]);
   const firstYear = Number(profile.firstListen.slice(0, 4)), lastYear = Number(new Intl.DateTimeFormat("en-CA", { timeZone: profile.timezone, year: "numeric" }).format(new Date(generatedAt)));
@@ -42,7 +55,7 @@ function ArtistProfileContent({ artist, profile, totalPlays, generatedAt }: { ar
   const peakMonth = [...profile.months].sort((a, b) => b.plays - a.plays || a.key.localeCompare(b.key))[0];
   const topFive = profile.tracks.slice(0, 5).reduce((sum, track) => sum + track.plays, 0);
   const albums = artist.rank <= 100 && profile.catalog ? artistAlbumConcentration(profile).filter(album => album.tracks.length >= 5) : [];
-  return <MusicHoverProvider initialData={hover} api={false} resetKey={artist.id}><div className="artist-profile" data-analytics-item-type="artist" data-analytics-item-name={artist.name} data-analytics-item-artists={artist.name} data-analytics-period="all">
+  return <MusicHoverProvider initialData={hover} api={false} resetKey={artist.id}><div className="artist-profile" data-entrance={entrance} data-analytics-item-type="artist" data-analytics-item-name={artist.name} data-analytics-item-artists={artist.name} data-analytics-period="all">
     <header className="artist-profile-hero" data-analytics-view="artist_profile"><MusicArtistAvatar name={artist.name} image={artist.image} large /><div className="min-w-0"><p className="music-label">Every era. Every recorded listen.</p><h1 className="artist-name">{artist.name}</h1><div className="artist-genre-tags" aria-label="Artist genres">{artist.genres.map(genre => <span key={genre}>{genre}</span>)}</div><a href={spotifyEntityUrl({ kind: "artist", name: artist.name, url: artist.url })} target="_blank" rel="noopener noreferrer" className="pill mt-5">Find on Spotify<span className="sr-only"> (opens in a new tab)</span></a></div><dl className="artist-first-last"><div><dt className="music-label">First recorded listen</dt><dd>{date(profile.firstListen)}</dd></div><div><dt className="music-label">Last recorded listen</dt><dd>{date(profile.lastListen)}</dd></div></dl></header>
     <section aria-label="Lifetime artist statistics" className="artist-stat-grid" data-analytics-view="artist_overview">{[
       ["Recorded plays", number(profile.plays), "Across the collection"],
@@ -52,7 +65,7 @@ function ArtistProfileContent({ artist, profile, totalPlays, generatedAt }: { ar
       ["Different songs", number(profile.tracks.length), "Distinct recorded titles and credits"],
       ["Known albums", number(profile.albums.length), "Where album metadata is available"],
     ].map(([label, value, note]) => <div className="panel artist-stat" key={label}><h2 className="music-label">{label}</h2><p className="artist-stat-value">{value}</p><p className="artist-note">{note}</p></div>)}</section>
-    <section className="artist-section" aria-labelledby="artist-history-heading"><SectionHeading id="artist-history-heading" label="The long view" title="A listening history." /><div className="artist-two-columns"><ListeningChart data={dataset} /><ArtistLifetimeChart title="Year after year." description="Every calendar year, including the quieter ones." kind="bars" chart="artist_years" items={years.map(year => ({ key: year.key, label: year.key, value: year.plays }))} /></div></section>
+    <section className="artist-section artist-profile-history" aria-labelledby="artist-history-heading"><SectionHeading id="artist-history-heading" label="The long view" title="A listening history." /><div className="artist-two-columns"><ListeningChart data={dataset} /><ArtistLifetimeChart title="Year after year." description="Every calendar year, including the quieter ones." kind="bars" chart="artist_years" items={years.map(year => ({ key: year.key, label: year.key, value: year.plays }))} /></div></section>
     <section className="artist-section" aria-labelledby="artist-favorites-heading"><SectionHeading id="artist-favorites-heading" label="The ones that stick" title="Back for another listen." /><div className="artist-two-columns items-start"><ArtistRecordings profile={profile} kind="track" /><ArtistRecordings profile={profile} kind="album" /></div></section>
     <MusicArtistConcentration data={dataset} chart="artist_song_concentration" group={profile.id} className="artist-catalog-depth" rows={[
       { key: profile.id, name: artist.name, label: "The whole discography", plays: profile.plays, tracks: profile.tracks, url: artist.url, image: artist.image },

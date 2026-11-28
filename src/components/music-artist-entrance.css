@@ -1,0 +1,41 @@
+.artist-profile-loader { display: grid; place-items: center; min-height: 240px; animation: artist-loader-appear .24s ease-out backwards; }
+.artist-profile-spinner { width: 32px; height: 32px; border: 2px solid var(--line); border-top-color: var(--acc); border-radius: 50%; animation: artist-profile-spin .8s linear infinite; }
+@keyframes artist-loader-appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes artist-profile-spin { to { transform: rotate(1turn); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .artist-profile[data-entrance="animated"] :is(.artist-profile-hero > *, .artist-stat, .artist-profile-history > div:first-child, .artist-profile-history > .artist-two-columns > *) {
+    animation: artist-profile-arrive .64s cubic-bezier(.22, 1, .36, 1) backwards;
+    animation-delay: var(--artist-enter-delay, 0ms);
+  }
+  .artist-profile-hero > .artist-avatar { --artist-enter-x: -48px; --artist-enter-y: 16px; }
+  .artist-profile-hero > .min-w-0 { --artist-enter-y: -28px; --artist-enter-delay: 60ms; }
+  .artist-profile-hero > .artist-first-last { --artist-enter-x: 44px; --artist-enter-y: 12px; --artist-enter-delay: 120ms; }
+  .artist-stat { --artist-enter-y: 28px; }
+  .artist-stat:nth-child(3n + 1) { --artist-enter-x: -36px; }
+  .artist-stat:nth-child(3n) { --artist-enter-x: 36px; }
+  .artist-stat:nth-child(1) { --artist-enter-delay: 120ms; }
+  .artist-stat:nth-child(2) { --artist-enter-delay: 160ms; }
+  .artist-stat:nth-child(3) { --artist-enter-delay: 200ms; }
+  .artist-stat:nth-child(4) { --artist-enter-delay: 220ms; }
+  .artist-stat:nth-child(5) { --artist-enter-delay: 260ms; }
+  .artist-stat:nth-child(6) { --artist-enter-delay: 300ms; }
+  .artist-profile-history > div:first-child { --artist-enter-y: 20px; --artist-enter-delay: 280ms; }
+  .artist-profile-history > .artist-two-columns > :first-child { --artist-enter-x: -40px; --artist-enter-y: 24px; --artist-enter-delay: 320ms; }
+  .artist-profile-history > .artist-two-columns > :last-child { --artist-enter-x: 40px; --artist-enter-y: 24px; --artist-enter-delay: 380ms; }
+  @keyframes artist-profile-arrive {
+    from { opacity: 0; transform: translate3d(var(--artist-enter-x, 0px), var(--artist-enter-y, 0px), 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+}
+
+@media (max-width: 639px) {
+  .artist-profile-hero > .artist-avatar { --artist-enter-x: -24px; }
+  .artist-profile-hero > .artist-first-last { --artist-enter-x: 24px; }
+  .artist-stat:nth-child(odd) { --artist-enter-x: -20px; }
+  .artist-stat:nth-child(even) { --artist-enter-x: 20px; }
+  .artist-profile-history > .artist-two-columns > :first-child { --artist-enter-x: -20px; }
+  .artist-profile-history > .artist-two-columns > :last-child { --artist-enter-x: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) { .artist-profile-loader, .artist-profile-spinner { animation: none; } }
