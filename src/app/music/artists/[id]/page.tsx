@@ -2,24 +2,26 @@ import { notFound } from "next/navigation";
 import { DirectionalLink } from "@/components/navigation-motion";
 import { MusicArtistProfileView } from "@/components/music-artist-profile";
 import { pageMetadata } from "@/lib/metadata";
-import { savedArtistImages, savedArtistPages } from "@/lib/music/artist-pages";
+import { artistPage, savedArtistImages, savedArtistPages } from "@/lib/music/artist-pages";
 import { artistPageDescription, artistPageTitle, artistPath } from "@/lib/music/artist-routes";
 import { socialTitle } from "@/lib/social-pages";
+import fallbackImage from "../../../../../public/social/artists.png";
 
-export const dynamicParams = false;
+export const dynamicParams = true;
+export const revalidate = 60;
 export async function generateStaticParams() {
   return (await savedArtistPages()).map(artist => ({ id: artist.id }));
 }
 async function savedArtist(id: string) {
-  const artist = (await savedArtistPages()).find(artist => artist.id === id);
+  const artist = await artistPage(id);
   if (!artist) notFound();
   return artist;
 }
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const artist = await savedArtist((await params).id);
   const images = await savedArtistImages();
-  if (!images[artist.id]) throw new Error(`Missing social image for artist ${artist.id}`);
-  return pageMetadata({ path: artistPath(artist.id), title: artistPageTitle(artist), description: artistPageDescription(artist) }, { src: images[artist.id], width: 1200, height: 630 }, `${artist.name}: recorded listening history with Josh Johnson`);
+  const image = images[artist.id] ? { src: images[artist.id], width: 1200, height: 630 } : fallbackImage;
+  return pageMetadata({ path: artistPath(artist.id), title: artistPageTitle(artist), description: artistPageDescription(artist) }, image, `${artist.name}: recorded listening history with Josh Johnson`);
 }
 export default async function ArtistPage({ params }: { params: Promise<{ id: string }> }) {
   const artist = await savedArtist((await params).id);

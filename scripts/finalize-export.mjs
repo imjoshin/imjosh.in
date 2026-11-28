@@ -1,4 +1,4 @@
-import { copyFile, readdir } from "node:fs/promises";
+import { copyFile, readFile, readdir } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 
 // Next.js currently leaves Windows path separators in nested RSC segment names.
@@ -24,4 +24,7 @@ async function normalize(directory) {
   }
 }
 
-await normalize(root);
+// The hybrid Next.js runtime handles RSC requests itself. Keep normalization
+// available for static exports without touching a stale out/ during runtime builds.
+const { config } = JSON.parse(await readFile(".next/required-server-files.json", "utf8"));
+if (config.output === "export") await normalize(root);

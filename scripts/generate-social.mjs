@@ -55,8 +55,10 @@ const manifest = await readFile(new URL('manifest.json', publicRoot), 'utf8').ca
   throw error;
 });
 let artists = [];
+let directory = null;
 if (manifest) {
   const collection = await readArtistCollection(async file => JSON.parse(await readFile(new URL(file, publicRoot), 'utf8')));
+  directory = collection.directory;
   artists = collection.directory.artists;
 }
 const imageRoot = new URL('social/', publicRoot), cacheRoot = new URL('.music/social/', root);
@@ -148,6 +150,9 @@ await Promise.all(Array.from({ length: 4 }, async () => {
   }
 }));
 await writeFile(new URL('social.json', publicRoot), JSON.stringify(images));
+// A fixed public snapshot keeps the server function's file trace small. Never
+// bundle the private archive or all artist image files for a fallback request.
+await writeFile(new URL('artist-pages.json', publicRoot), JSON.stringify(directory));
 await writeFile(new URL('cards.json', cacheRoot), JSON.stringify(cache));
 const current = new Set(Object.values(images).map(url => url.split('/').at(-1)));
 for (const file of await readdir(imageRoot)) {

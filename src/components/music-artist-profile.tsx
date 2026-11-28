@@ -30,13 +30,13 @@ export function MusicArtistProfileView({ id, initialArtist }: { id: string; init
 }
 
 function ArtistProfileView({ id, initialArtist }: { id: string; initialArtist: MusicArtistSummary }) {
-  const { data, error: collectionError, retry: retryCollection } = useArtistCollection();
+  const { data, error: collectionError, retry: retryCollection } = useArtistCollection(id);
   const { profile, collection, error, retry } = useArtistProfile(data, id);
   const artist = (collection || data)?.directory.artists.find(item => item.id === id);
   const ready = !!(profile && artist && collection);
   const failed = error || collectionError;
   const presentation = useArtistProfilePresentation(ready, failed);
-  if (!/^[a-f0-9]{24}$/.test(id) || data && !artist) return <div className="panel artist-empty"><h1 className="font-display text-[48px]">Artist not found</h1><p className="artist-note mt-4">This artist isn’t in the recorded listening history. Return to the artist list to find a familiar name.</p></div>;
+  if (!/^[a-f0-9]{24}$/.test(id)) return <div className="panel artist-empty"><h1 className="font-display text-[48px]">Artist not found</h1><p className="artist-note mt-4">This artist isn’t in the recorded listening history. Return to the artist list to find a familiar name.</p></div>;
   if (!profile || !artist || !collection) {
     if (failed) return <div className="panel artist-empty"><p className="music-label">A closer listen.</p><h1 className="font-display text-[clamp(40px,7vw,80px)] leading-tight mt-4">{initialArtist.name}</h1><p role="status" className="artist-note mt-4">This artist’s listening history is unavailable right now.</p><button type="button" className="pill mt-5" onClick={() => { retryCollection(); retry(); }}>Try again</button></div>;
     return presentation === "loading" ? <div className="artist-profile-loader" role="status"><span className="artist-profile-spinner" aria-hidden="true" /><span className="sr-only">Loading {initialArtist.name}’s listening history…</span></div> : null;

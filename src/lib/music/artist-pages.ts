@@ -1,20 +1,22 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { cache } from "react";
-import { readArtistCollection } from "./artist-data.ts";
-import { savedMusic } from "./saved.ts";
+import { validateArtistDirectory } from "./artist-data.ts";
+import type { MusicArtistDirectory } from "./types.ts";
+import { resolveArtistPage } from "./artist-page-data.ts";
+import { readPublicArtistData } from "./artist-runtime.ts";
 
 // Read only approved public aggregates. Never fall back to the private archive.
 export const savedArtistPages = cache(async () => {
-  const manifest = await savedMusic("manifest.json");
-  if (!manifest) return [];
-  const collection = await readArtistCollection(async <T,>(file: string) => {
-    const value = await savedMusic<T>(file);
-    if (!value) throw new Error(`Missing public artist data: ${file}`);
-    return value;
+  const value = await readFile(join(process.cwd(), "public/music/artist-pages.json"), "utf8").catch(error => {
+    if (error.code === "ENOENT") return "null";
+    throw error;
   });
-  return collection.directory.artists;
+  const directory = JSON.parse(value) as MusicArtistDirectory | null;
+  return directory ? validateArtistDirectory(directory).artists : [];
 });
+
+export const artistPage = cache(async (id: string) => resolveArtistPage(id, await savedArtistPages(), readPublicArtistData));
 
 export const savedArtistImages = cache(async (): Promise<Record<string, string>> => {
   try { return JSON.parse(await readFile(join(process.cwd(), "public/music/social.json"), "utf8")); }

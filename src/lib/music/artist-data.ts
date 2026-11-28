@@ -21,3 +21,16 @@ export async function readArtistProfile(read: ArtistReader, collection: ArtistCo
   if (profile?.version !== 1 || profile.id !== id || !Array.isArray(profile.tracks) || !Array.isArray(profile.albums) || !Array.isArray(profile.months) || !Array.isArray(profile.years) || profile.week?.length !== 7 || profile.week.some(day => day.length !== 24) || profile.weekdays?.length !== 7 || profile.hours?.length !== 24 || !profile.entities || !Number.isSafeInteger(profile.plays) || profile.plays < 1) throw new Error("Unsupported artist profile.");
   return profile;
 }
+
+export function createArtistCollectionCache(read: ArtistReader, now = Date.now) {
+  let cached: ArtistCollection | null = null, pending: Promise<ArtistCollection> | null = null, checkedAt = -Infinity;
+  return {
+    async load(force = false, requiredId?: string) {
+      const containsArtist = !requiredId || cached?.directory.artists.some(artist => artist.id === requiredId);
+      if (!force && cached && containsArtist && now() - checkedAt < 30000) return cached;
+      pending ??= readArtistCollection(read).then(value => { cached = value; checkedAt = now(); return value; }).finally(() => { pending = null; });
+      return pending;
+    },
+    invalidate() { checkedAt = -Infinity; },
+  };
+}

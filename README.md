@@ -11,12 +11,12 @@ npm ci
 npm run dev
 ```
 
-The site has five routes: `/`, `/projects/`, `/uses/`, `/music/`, and `/resume/`. Photography opens [jj.photos](https://www.jj.photos). Fonts are self-hosted, and all pages are statically rendered. Music collection uses independent Netlify Functions and private Blobs storage; credentials are never shipped to the browser. See [the music pipeline guide](docs/music.md) for connection, imports, daily updates, and local production pulls.
+The site has five primary routes: `/`, `/projects/`, `/uses/`, `/music/`, and `/resume/`. Photography opens [jj.photos](https://www.jj.photos). Fonts are self-hosted, and known pages are pre-rendered. Newly published artist IDs render on demand through the existing Netlify site. Music collection uses independent Netlify Functions and private Blobs storage; credentials are never shipped to the browser. See [the music pipeline guide](docs/music.md) for connection, imports, daily updates, and local production pulls.
 
 ```sh
 npm run check   # strict TypeScript and gear, navigation, blob, and music regressions
-npm run build   # production static export in out/
-npm start      # preview the export
+npm run build   # production Next.js build in .next/
+npm start      # preview the production server
 ```
 
 ## Content and design
@@ -32,7 +32,7 @@ npm start      # preview the export
 - Theme follows the operating system. The résumé has a print-specific layout; its **Save as PDF** action is hidden until a real résumé PDF is hosted.
 - Desktop navigation uses borderless text links with accent underlines for the current page, hover, and keyboard focus. Below 768px, the header uses a hamburger menu with native disclosure behavior, including without JavaScript. It closes on navigation, Escape, outside clicks, and switching to the desktop layout.
 - Every page has its own 1200 × 630 social card, title, description, and canonical URL. Cards use local Instrument Serif fonts, text on the left, and chrome artwork on the right. `npm run generate:social` rebuilds `public/social.png`, primary page cards in `public/social/`, and artist cards in ignored `public/music/social/`; production builds run this automatically after preparing music. Metadata imports primary cards and reads the generated `public/music/social.json` index for artists, with content hashes refreshing preview URLs when images change. Artist cards show approved public names, a large recorded-play count and all-time rank, and available Spotify photos, with chrome artwork as the missing-photo fallback. Optional downloads back off on rate limits; photos, fallback name fonts, and unchanged cards are cached in ignored `.music/social/`.
-- Artist profiles use `/music/artists/<id>/`, with one exported page per artist in the build’s public directory and matching sitemap entries. A site rebuild adds newly published artists and refreshes their social snapshots; listening data continues to update independently. The former `/music/artist/?id=` route is removed.
+- Artist profiles use `/music/artists/<id>/`, with one pre-rendered page per artist in the build’s public directory and matching sitemap entries. A newly published artist missing from the build snapshot resolves on demand from the latest approved public directory. Unknown IDs return 404. A rebuild refreshes the static snapshot and individual social cards; new dynamic pages use the shared artist card until then. Listening data continues to update independently. The former `/music/artist/?id=` route is removed.
 
 The prior Gatsby source is preserved locally in ignored `.legacy-gatsby/` and in Git history. It is not used as a source of personal facts.
 
@@ -49,11 +49,11 @@ npm run deploy:preview
 npm run deploy
 ```
 
-`netlify.toml` sets `npm run build`, publishes `out/`, selects Node 24, and skips the Next.js server adapter because this is a static export. The old Gatsby build plugin has been removed from the Netlify project. Git pushes to `main` also trigger Netlify’s production build.
+`netlify.toml` sets `npm run build`, publishes `.next/`, selects Node 24, and uses Netlify’s automatic Next.js adapter for cached pre-rendered pages and the dynamic artist fallback. The old Gatsby build plugin has been removed from the Netlify project. Git pushes to `main` also trigger Netlify’s production build.
 
-The build finishes by normalizing Next.js’s Windows RSC segment paths into the flat filenames the client router requests. This keeps client-side navigation working in local static previews and CLI deployments as well as Netlify’s Linux builds.
+The Next.js runtime serves client navigation and RSC requests for hybrid builds. The postbuild helper retains Windows RSC segment normalization for legacy static exports and skips it for runtime builds.
 
-The runtime dependency audit is clean. The current Netlify CLI has upstream moderate advisories in its development-only glob dependencies; npm’s proposed automatic fix downgrades the CLI by twelve major versions, so it is not applied. These packages are not shipped in `out/`.
+The runtime dependency audit is clean. The current Netlify CLI has upstream moderate advisories in its development-only glob dependencies; npm’s proposed automatic fix downgrades the CLI by twelve major versions, so it is not applied. These development tools are not shipped to the browser.
 
 ## Agent instructions
 

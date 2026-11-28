@@ -1,6 +1,6 @@
 # imjosh.in
 
-This is Josh Johnson’s personal site, rewritten with Next.js App Router, React, TypeScript, and Tailwind CSS. It is a static export hosted on the existing Netlify site.
+This is Josh Johnson’s personal site, rewritten with Next.js App Router, React, TypeScript, and Tailwind CSS. It uses pre-rendered pages and Netlify's Next.js runtime on the existing site, with dynamic fallback for newly published artist IDs.
 
 ## Source of truth
 
@@ -43,7 +43,7 @@ This is Josh Johnson’s personal site, rewritten with Next.js App Router, React
 
 ## Adding pages and features
 
-- Create real App Router routes with page-specific metadata and canonical URLs. Keep pages as Server Components and add small client components only for interaction. Preserve static export support and the existing navigation, persistent canvas, accessibility, and reduced-motion behavior.
+- Create real App Router routes with page-specific metadata and canonical URLs. Keep pages as Server Components and add small client components only for interaction. Preserve pre-rendering, the dynamic artist fallback, and the existing navigation, persistent canvas, accessibility, and reduced-motion behavior.
 - Root analytics automatically records initial visits and pathname changes, including Back/Forward. Do not add a second pageview sender to a page. Add new routes to `routeTitles` in `src/lib/analytics.ts`, keeping titles aligned with page metadata so streamed navigation cannot report a stale title.
 - Update the ordered routes in `src/lib/navigation.ts`, relevant links in `src/components/site-shell.tsx`, and `src/app/sitemap.ts`. Use `DirectionalLink` from `src/components/navigation-motion.tsx` for internal navigation and preserve directional page transitions.
 - Give new meaningful sections, charts, links, and controls the appropriate analytics context and events as part of implementation. Verify one pageview for direct loads and client navigation, correct history/referrer behavior, and that query-only filters remain interactions rather than extra visits.
@@ -53,9 +53,9 @@ This is Josh Johnson’s personal site, rewritten with Next.js App Router, React
 - Use Node.js 24 and npm. Commit only `package-lock.json`; do not restore Yarn or Gatsby dependencies.
 - `npm ci` installs the locked dependency tree; `npm run dev` starts local development.
 - `npm run check` runs strict TypeScript checks and gear timeline regression tests.
-- `npm run build` exports production routes into `out/`. `npm start` serves that export.
-- `npm run generate:social` recreates `public/social.png`, page cards in `public/social/`, and content-addressed artist cards in ignored `public/music/social/` from the local Instrument Serif fonts, `public/social-art.svg`, and approved public artist summaries. The build runs it automatically. Import page images in metadata so their URLs include content hashes; artist metadata reads the generated `public/music/social.json` index. Artist routes use `/music/artists/<id>/` and are exported from the public directory at build time. A site rebuild is required for newly published artists. Optional Spotify CDN photos are cached in ignored `.music/social/`; their failure must preserve card generation with chrome artwork.
-- The postbuild script normalizes Next.js RSC segment filenames on Windows so exported client navigation works there as it does in Linux builds. Keep the normalization when changing the build command.
+- `npm run build` prepares pre-rendered production routes and the dynamic artist fallback in `.next/`. `npm start` serves that production build.
+- `npm run generate:social` recreates `public/social.png`, page cards in `public/social/`, and content-addressed artist cards in ignored `public/music/social/` from the local Instrument Serif fonts, `public/social-art.svg`, and approved public artist summaries. The build runs it automatically. Import page images in metadata so their URLs include content hashes; artist metadata reads the generated `public/music/social.json` index. Artist routes use `/music/artists/<id>/` and are pre-rendered from the public directory at build time. IDs absent from that snapshot resolve through the latest approved public directory at request time; invalid or unknown IDs return 404. New artists use the shared artist social card until a rebuild creates their individual card. Runtime file traces must include only the fixed public artist snapshot and image index, never private music data or all artist image files. Optional Spotify CDN photos are cached in ignored `.music/social/`; their failure must preserve card generation with chrome artwork.
+- The postbuild script retains Windows RSC filename normalization for legacy static exports, and skips it for hybrid runtime builds. Keep the normalization available; the Next.js runtime serves hybrid RSC requests itself.
 - Check desktop and narrow mobile layouts, OS light/dark modes, motion preferences, scrubber/history behavior, navigation, missing routes, and résumé print layout when changing UI.
 - Use the local Netlify CLI (`npx netlify status`, `npx netlify deploy`) to inspect the existing site. The deploy command builds by default. `npm run deploy` publishes production when authorized. Do not create a second hosting project or change domains.
 - Keep credentials, local Netlify state, build output, screenshots from test runs, and environment values out of Git.
