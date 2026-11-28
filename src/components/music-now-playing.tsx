@@ -8,9 +8,9 @@ import { musicPlaceholderStyle } from "@/lib/music/placeholder";
 import { MusicArtists, MusicLink } from "./music-entity-link";
 import { useMusicPresence } from "./music-motion";
 import { MusicSwap, MusicSwapGroup } from "./music-swap";
-import { findMusicArtistPhoto, MusicArtistBackground, type MusicArtistPhoto } from "./music-artist-background";
 import { MusicScrollingText } from "./music-scrolling-text";
 import { trackEvent } from "@/lib/analytics";
+import { findMusicArtistPhoto, MusicArtistBackground, type MusicArtistPhoto } from "./music-artist-background";
 
 export const MusicNowPlaying = memo(function MusicNowPlaying({ snapshot, artistImages = [], active = true }: { snapshot: MusicPlaybackSnapshot | null; artistImages?: MusicArtistPhoto[]; active?: boolean }) {
   const [dismissed, setDismissed] = useState(false);

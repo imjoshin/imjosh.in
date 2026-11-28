@@ -22,6 +22,10 @@ export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Apply stored overrides during parsing, before the OS theme can paint. */}
+        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var theme=localStorage.getItem("imjosh.in:theme");if(theme==="light"||theme==="dark")document.documentElement.dataset.theme=theme}catch{}})()` }} />
+      </head>
       <body className="flex min-h-dvh flex-col">
         <SiteAnalytics />
         <a className="skip-link fixed top-3 left-gutter z-50 -translate-y-24 rounded-full bg-ink px-5 py-3 text-background focus:translate-y-0" href="#main">Skip to content</a>
