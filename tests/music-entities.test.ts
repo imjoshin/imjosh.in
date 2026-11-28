@@ -124,7 +124,7 @@ test("Yearly soundtrack entries publish song files, direct links, and year-speci
   assert.ok(entities.entities[musicEntityKey("artist", "Artist")]);
 });
 
-test("public hover downloads cover displayed music while totals retain history outside the rankings", async () => {
+test("public hover downloads cover complete concentration lists beyond the favorites ranking", async () => {
   const memory = (): MusicStore => {
     const values = new Map<string, Uint8Array>();
     return { async get(key) { return values.get(key) || null; }, async set(key, value) { values.set(key, value); }, async list(prefix) { return [...values.keys()].filter(key => key.startsWith(prefix)); } };
@@ -144,7 +144,8 @@ test("public hover downloads cover displayed music while totals retain history o
   const displayed = new Set(stats.topTracks.map(track => track.name));
   const omitted = rows.filter(row => !displayed.has(row.track.title));
   assert.equal(omitted.length, 4);
-  for (const row of omitted) assert.equal(entities[musicEntityKey("track", row.track.title, row.track.artists)], undefined);
+  assert.equal(stats.insights!.artists[0].tracks.length, 104);
+  for (const row of omitted) assert.ok(entities[musicEntityKey("track", row.track.title, row.track.artists)]);
   assert.ok(entities[musicEntityKey("track", "Affinity favorite", ["Favorite artist"])]);
   assert.ok(entities[musicEntityKey("artist", "Favorite artist")]);
   assert.equal((await privateStore.list("listens/")).length, 1);

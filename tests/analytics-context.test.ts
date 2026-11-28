@@ -71,3 +71,16 @@ test("seasonal artist cards retain displayed season, rank, and period through po
   });
   assert.notDeepEqual(captured, musicInspectionContext(node({ "data-analytics-item-rank": 3 }, season("summer")), artist, "keyboard"));
 });
+
+test("concentration song portals retain their segment and displayed period independently of the requested filter", () => {
+  const requested = node({ "data-analytics-period": "2026" });
+  const chart = node({ "data-analytics-section": "artist_concentration", "data-analytics-chart": "artist_concentration", "data-analytics-period": "2025", "data-analytics-metric": "track_share" }, requested);
+  const tooltip = node({ "data-analytics-bucket": "artist:2", "data-analytics-item-group": "other_tracks" }, chart);
+  const source = node({ "data-analytics-item-rank": 7 }, tooltip);
+  const captured = musicInspectionContext(source, { kind: "track", name: "Song", artists: ["Artist", "Guest"] }, "keyboard");
+  assert.deepEqual(analyticsContext(node(analyticsDataAttributes(captured), node())), {
+    section: "artist_concentration", chart: "artist_concentration", period: "2025", metric: "track_share", bucket: "artist:2", item_group: "other_tracks", item_rank: 7,
+    item_type: "track", item_name: "Song", item_artists: "Artist, Guest", method: "keyboard",
+  });
+  assert.equal(analyticsContext(node({ "data-analytics-bucket": "Monday:09" }, node({ "data-analytics-chart": "weekly_rhythm", "data-analytics-metric": "average_plays", "data-analytics-period": "30d" }))).bucket, "Monday:09");
+});

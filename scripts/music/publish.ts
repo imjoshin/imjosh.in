@@ -180,6 +180,11 @@ export async function publishMusic(privateStore: MusicStore, publicStore: MusicS
   for (const group of artistHistory.groups) for (const artist of group.artists) include({ kind: "artist", name: artist.name });
   for (const dataset of Object.values(result.datasets)) {
     for (const season of dataset.stats.seasonUnique || []) for (const artist of season.artists) include({ kind: "artist", name: artist.name });
+    for (const artist of dataset.stats.insights?.artists || []) {
+      include({ kind: "artist", name: artist.name });
+      for (const track of artist.tracks) include({ kind: "track", ...track });
+    }
+    for (const track of dataset.stats.insights?.topTracks || []) include({ kind: "track", ...track });
     for (const [kind, ranked] of [["track", dataset.stats.topTracks], ["artist", dataset.stats.topArtists], ["album", dataset.stats.topAlbums]] as const) {
       for (const item of ranked) include({ kind, ...item });
     }

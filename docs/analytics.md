@@ -30,7 +30,7 @@ Custom definitions are event-scoped. `interaction_count` is a custom metric with
 | `music_details_view` | A music detail card remains visible for 750 ms. Carries its original source context through the body portal, including `item_type`, `item_name`, `item_artists`, `item_rank`, `item_slot`, `item_group`, `section`, `chart`, `period`, `metric`, and `bucket` where applicable. `method` distinguishes hover, keyboard, touch, and click. The same ten-second repeat limit applies per complete context. |
 | `music_period_change` | Choosing a history preset or year, with `period` and `method`. |
 | `music_ranking_change`, `music_metric_change` | Changing favorites or soundtrack metric, with `metric`, `period`, and `chart` for the soundtrack. |
-| `music_drilldown` | Opening songs from a soundtrack line, legend, or tooltip. Includes `chart`, `metric`, `period`, public `item_name`, and selected `bucket` (or `all`). |
+| `music_drilldown` | Opening songs from a soundtrack line, legend, tooltip, or the balance chart’s top-twenty disclosure. Includes `chart`, `metric`, `period`, public `item_name`, and selected `bucket` (or `all`; `top_20` for the disclosure). |
 | `now_playing_dismiss` | Dismissing the current playback toast. Playback polling itself is not a visitor action. |
 | `blob_burst` | Successful surface hits only. Includes `method`, `affected_blobs`, and exact `interaction_count` per batch. Empty-space clicks and automatic physics splits are excluded. |
 | `blob_gravity_grab` | Starting a right-button gravity grab. |
@@ -66,6 +66,8 @@ The source section is retained when a card is rendered directly under `body`, so
 | `artist_history` | Artist names and seasonal heatmap inspections |
 | `favorites` | Ranked tracks, albums, and artists in the selected period |
 | `listening_curve`, `weekday`, `hourly` | Listening curve, weekday, and hourly chart inspections |
+| `balance_shifts`, `listening_memory` | Period top-twenty/new/familiar shares and first-recorded track-age layers |
+| `weekly_rhythm`, `artist_concentration` | Weekday/hour play averages and artist track-share segment song lists |
 | `soundtrack` | The soundtrack chart, tooltip links, and legend |
 | `soundtrack_songs` | A selected soundtrack line's song list |
 | `season_unique` | Seasonal artist tables below the soundtrack chart |
@@ -79,5 +81,7 @@ The source section is retained when a card is rendered directly under `body`, so
 Weekday and hourly charts reuse `chart_view` and `chart_inspect`, with `chart`/`section` set to `weekday` or `hourly`, `metric=average_listening_time`, and the displayed `period`. Hourly inspection uses zero-padded Eastern hour buckets `00` through `23`; weekdays retain their full English names. Tooltips inherit the actual `hover`, `click`, `touch`, or `keyboard` method from the chart surface. Existing visibility, dwell, and repeat limits apply. These are new values for existing reportable parameters and need no additional custom definitions.
 
 Season unique reuses `section_view`, `chart_view`, shared outbound links, `music_item_hover`, and `music_details_view`. The section is `season_unique`; enabled tables have `chart=season_unique`, `metric=artists`, and `bucket`/`item_group` set to `winter`, `spring`, `summer`, or `autumn`. Artist ranks are their displayed positions within that season. Context carries the history dataset's displayed period while a new selection loads and persists through hover-card portals. Disabled placeholders carry no artist metadata or chart exposure marker and cannot produce item interactions. No additional events, parameters, or GA custom definitions are needed.
+
+The four listening-pattern charts reuse `chart_view`, `chart_inspect`, shared music hovers/detail cards, and outbound links. Chart/section identifiers are `balance_shifts` (`metric=play_share`), `listening_memory` (`recorded_track_age`), `weekly_rhythm` (`average_plays`), and `artist_concentration` (`track_share`). Balance and memory buckets are the displayed date keys; weekly buckets combine the full weekday with a zero-padded Eastern hour, such as `Monday:09`. Artist song tooltips use the normalized artist key plus segment index as `bucket`, and `item_group=top_song`, `next_four`, or `other_tracks`. Song row ranks are their positions within the displayed segment. Balance’s top-twenty disclosure uses `item_group=top_20`, its displayed song ranks, and `music_drilldown` on opening. All context uses the dataset actually displayed while a new selection loads. Pointer, keyboard, and completed touch inspections retain their actual `method`, existing dwell and repeat limits apply, and portal cards carry captured source context. These are new values of existing parameters and require no new GA custom definitions.
 
 In GA Explore, select `music_item_hover` or `music_details_view`, then break it down by **Site section**, **Item type**, **Public item name**, **Recording artists**, **Display rank**, **Item placement**, **Item group**, **Listening period**, **Chart metric**, **Soundtrack bucket**, and **Input method**.

@@ -88,6 +88,23 @@ export interface MusicSeasonUnique {
   artists: Pick<RankedMusic, "key" | "name" | "plays" | "url" | "image">[];
 }
 
+export type MusicInsightTrack = Pick<RankedMusic, "key" | "name" | "artists" | "plays">;
+export interface MusicInsightBucket extends MusicBucket {
+  plays: number;
+  /** Period top twenty, other familiar (3+ prior), and new (0–2 prior) plays. */
+  mix: [number, number, number];
+  /** Months since first recorded: under 12, 12–35, 36–59, and 60+. */
+  memory: [number, number, number, number];
+}
+export interface MusicListeningInsights {
+  granularity: MusicChartGranularity;
+  buckets: MusicInsightBucket[];
+  topTracks: MusicInsightTrack[];
+  artists: { key: string; name: string; plays: number; tracks: MusicInsightTrack[] }[];
+  /** Monday-first recorded play counts, one cell per Eastern hour. */
+  week: number[][];
+}
+
 export interface MusicStats {
   plays: number;
   artists: number;
@@ -109,6 +126,8 @@ export interface MusicStats {
   listeningTime?: MusicListeningTime;
   /** Seasonal leaders beyond the global all-time top five; absent in older summaries. */
   seasonUnique?: MusicSeasonUnique[];
+  /** Compact listening-pattern aggregates; absent in older summaries. */
+  insights?: MusicListeningInsights;
   platforms: Partial<Record<MusicPlatform, number>>;
 }
 

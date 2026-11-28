@@ -5,6 +5,7 @@ import { musicEntityKey } from "./entity-links.ts";
 import { listeningTimeCalendar } from "./listening-time.ts";
 import { aggregateSeasonUnique } from "./season-unique.ts";
 import { artistGenreKey } from "./artist-genres.ts";
+import { aggregateMusicInsights, musicInsightHistory } from "./insights.ts";
 
 export const MUSIC_TIMEZONE = "America/New_York";
 export const publicMusicListens = (input: Listen[], now: Date) => aggregationListens(input).filter(l => l.media === "music" && !l.privateSession && !isExcludedMusic(l.track) && Date.parse(l.playedAt) <= now.getTime());
@@ -18,6 +19,7 @@ export function aggregateMusic(input: Listen[], now = new Date(), timezone = MUS
     dateParts.set(l.id, { year: p.year, month: `${p.year}-${p.month}`, date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour), weekday: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(p.weekday) });
   }
   const periods = ["all", "30d", "365d", ...[...new Set([...dateParts.values()].map(p => p.year))].sort().reverse()];
+  const insightHistory = musicInsightHistory(listens, dateParts);
   const platforms = [...new Set(listens.map(l => l.platform))].sort() as MusicPlatform[];
   const generatedAt = now.toISOString();
   const dateKey = (timestamp: number) => {
@@ -72,6 +74,7 @@ export function aggregateMusic(input: Listen[], now = new Date(), timezone = MUS
       const ranked = (map: Map<string, RankedMusic>) => [...map.values()].sort((a, b) => b.plays - a.plays || b.msPlayed - a.msPlayed || a.key.localeCompare(b.key)).slice(0, 100);
       stats.artists = artists.size; stats.tracks = tracks.size; stats.topTracks = ranked(tracks); stats.topArtists = ranked(artists).map(a => ({ ...a, url: null })); stats.topAlbums = ranked(albums).map(a => ({ ...a, url: null })); stats.months = [...months.values()].sort((a, b) => a.month.localeCompare(b.month));
       if (period === "30d") stats.days = [...days.values()];
+      stats.insights = aggregateMusicInsights(rows, period, time, dateParts, insightHistory);
       const key = `${platform}/${period}`;
       datasets[key] = { version: 1, generatedAt, timezone, platform, period, stats };
       files[key] = `${platform}-${period}.json`;

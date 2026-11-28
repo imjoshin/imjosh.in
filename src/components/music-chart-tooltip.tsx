@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import type { MusicEntityRef } from "@/lib/music/types";
 import { MusicArtists, MusicLink } from "./music-entity-link";
 
@@ -9,8 +9,8 @@ const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 export interface ChartTooltipRow { key: string; label: string; value: number; formattedValue?: string; detail?: string; color?: string; entity?: MusicEntityRef; artists?: string[]; onSelect?: () => void }
 type TooltipSide = "top" | "bottom" | "left" | "right";
 
-export function MusicChartTooltip({ id, title, rows, x = 50, placement = "top", preferTop = false, secondary, notice, onCardClose, analyticsBucket }: { analyticsBucket?: string; id: string; title: string; rows: ChartTooltipRow[]; x?: number; placement?: "top" | "bottom"; preferTop?: boolean; secondary?: string; notice?: ReactNode; onCardClose?: () => void }) {
-  const limit = rows.some(row => row.detail) ? 4 : 6;
+export function MusicChartTooltip({ id, title, rows, x = 50, placement = "top", preferTop = false, secondary, notice, onCardClose, analyticsBucket, analyticsGroup = "chart_tooltip", rowLimit, maxHeight, scrollable = false, anchor }: { analyticsBucket?: string; analyticsGroup?: string; id: string; title: string; rows: ChartTooltipRow[]; x?: number; placement?: "top" | "bottom"; preferTop?: boolean; secondary?: string; notice?: ReactNode; onCardClose?: () => void; rowLimit?: number; maxHeight?: number; scrollable?: boolean; anchor?: RefObject<HTMLElement | null> }) {
+  const limit = rowLimit ?? (rows.some(row => row.detail) ? 4 : 6);
   const linked = rows.some(row => row.entity || row.onSelect);
   const popup = useRef<HTMLDivElement>(null), content = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ left: 0, top: 0, maxHeight: 0, side: "top" as TooltipSide, ready: false });
@@ -18,7 +18,7 @@ export function MusicChartTooltip({ id, title, rows, x = 50, placement = "top", 
     const element = popup.current, body = content.current, chart = element?.parentElement;
     if (!element || !body || !chart) return;
     const reposition = () => {
-      const bounds = chart.getBoundingClientRect(), box = element.getBoundingClientRect();
+      const chartBounds = chart.getBoundingClientRect(), bounds = anchor?.current?.getBoundingClientRect() || chartBounds, box = element.getBoundingClientRect();
       const viewport = window.visualViewport;
       const offsetX = viewport?.offsetLeft || 0, offsetY = viewport?.offsetTop || 0;
       const leftEdge = offsetX + 12, rightEdge = offsetX + (viewport?.width || innerWidth) - 12;
@@ -27,8 +27,8 @@ export function MusicChartTooltip({ id, title, rows, x = 50, placement = "top", 
       const filters = document.querySelector('.music-history-filters[data-stuck="true"]')?.getBoundingClientRect();
       const covered = Math.max(offsetY, header?.bottom || 0, filters && filters.top < bottomEdge && filters.bottom > offsetY ? filters.bottom : 0);
       const topEdge = Math.min(bottomEdge - 1, covered + 12);
-      const gap = 12, width = box.width, naturalHeight = body.scrollHeight + 2;
-      let maxHeight = Math.max(1, bottomEdge - topEdge);
+      const gap = 12, width = box.width, naturalHeight = Math.min(body.scrollHeight + 2, maxHeight ?? Infinity);
+      let availableHeight = Math.min(Math.max(1, bottomEdge - topEdge), maxHeight ?? Infinity);
       let side: TooltipSide;
       // Top-first charts only fall below when the card cannot fit above the plot.
       if (!preferTop && x < 50 && bounds.left - gap - width >= leftEdge) side = "left";
@@ -37,13 +37,13 @@ export function MusicChartTooltip({ id, title, rows, x = 50, placement = "top", 
       else {
         const above = bounds.top - gap - topEdge, below = bottomEdge - bounds.bottom - gap;
         side = preferTop ? above >= naturalHeight ? "top" : "bottom" : placement === "top" && above >= naturalHeight ? "top" : placement === "bottom" && below >= naturalHeight ? "bottom" : above >= below ? "top" : "bottom";
-        maxHeight = Math.min(maxHeight, Math.max(120, side === "top" ? above : below));
+        availableHeight = Math.min(availableHeight, Math.max(120, side === "top" ? above : below));
       }
-      const height = Math.min(naturalHeight, maxHeight);
+      const height = Math.min(naturalHeight, availableHeight);
       const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
       const left = clamp(side === "left" ? bounds.left - gap - width : side === "right" ? bounds.right + gap : bounds.left + bounds.width * x / 100 - width / 2, leftEdge, rightEdge - width);
       const top = clamp(side === "top" ? bounds.top - gap - height : side === "bottom" ? bounds.bottom + gap : bounds.top + bounds.height / 2 - height / 2, topEdge, bottomEdge - height);
-      const next = { left: left - bounds.left, top: top - bounds.top, maxHeight, side, ready: true };
+      const next = { left: left - chartBounds.left, top: top - chartBounds.top, maxHeight: availableHeight, side, ready: true };
       setPosition(old => old.left === next.left && old.top === next.top && old.maxHeight === next.maxHeight && old.side === next.side && old.ready ? old : next);
     };
     reposition();
@@ -51,9 +51,9 @@ export function MusicChartTooltip({ id, title, rows, x = 50, placement = "top", 
     addEventListener("scroll", reposition, true); addEventListener("resize", reposition);
     window.visualViewport?.addEventListener("resize", reposition); window.visualViewport?.addEventListener("scroll", reposition);
     return () => { observer.disconnect(); removeEventListener("scroll", reposition, true); removeEventListener("resize", reposition); window.visualViewport?.removeEventListener("resize", reposition); window.visualViewport?.removeEventListener("scroll", reposition); };
-  }, [x, placement, preferTop, title, secondary, rows, notice]);
-  return <div data-analytics-inspect="chart" data-analytics-bucket={analyticsBucket} data-analytics-item-group="chart_tooltip" ref={popup} id={id} role={linked ? "group" : "tooltip"} aria-label={linked ? `${title} listening details` : undefined} aria-live="polite" aria-atomic="true" className="music-chart-tooltip" data-linked={linked || undefined} data-ready={position.ready || undefined} data-side={position.side} data-many={rows.length > 1 || undefined} style={{ left: position.left, top: position.top, "--chart-tooltip-max-height": `${position.maxHeight}px` } as CSSProperties}>
-    <div ref={content} className="music-chart-tooltip-content">
+  }, [x, placement, preferTop, title, secondary, rows, notice, maxHeight, anchor]);
+  return <div data-analytics-inspect="chart" data-analytics-bucket={analyticsBucket} data-analytics-item-group={analyticsGroup} ref={popup} id={id} role={linked ? "group" : "tooltip"} aria-label={linked ? `${title} listening details` : undefined} aria-live="polite" aria-atomic="true" className="music-chart-tooltip" data-linked={linked || scrollable || undefined} data-ready={position.ready || undefined} data-side={position.side} data-many={rows.length > 1 || undefined} style={{ left: position.left, top: position.top, "--chart-tooltip-max-height": `${position.maxHeight}px` } as CSSProperties}>
+    <div ref={content} className="music-chart-tooltip-content" role={scrollable ? "region" : undefined} aria-label={scrollable ? `${title} songs` : undefined} tabIndex={scrollable ? 0 : undefined}>
     <p className="mb-2 text-[13px] font-medium text-accent">{title}</p>
     {rows.length ? <ul className="space-y-2">{rows.slice(0, limit).map((row, index) => <li data-analytics-item-rank={index + 1} key={row.key} className="flex items-start gap-2 text-[13px]">
       {row.color && <span className="music-series-dot mt-1" style={{ background: row.color }} />}
