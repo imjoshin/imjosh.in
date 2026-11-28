@@ -40,3 +40,8 @@
   for = "/music/datasets/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/music/social/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

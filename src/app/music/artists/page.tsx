@@ -1,10 +1,12 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
+import { socialPages } from "@/lib/social-pages";
+import socialImage from "../../../../public/social/artists.png";
 import { DirectionalLink } from "@/components/navigation-motion";
 import { MusicArtistDirectory } from "@/components/music-artist-directory";
 import { savedMusic } from "@/lib/music/saved";
 import type { MusicArtistDirectory as ArtistDirectory, MusicManifest } from "@/lib/music/types";
 
-export const metadata: Metadata = { title: "Artists", description: "Explore the artists in Josh Johnson’s recorded listening history, from all-time favorites to a single play.", alternates: { canonical: "/music/artists/" } };
+export const metadata = pageMetadata(socialPages.artists, socialImage);
 export default async function ArtistsPage() {
   const manifest = await savedMusic<MusicManifest>("manifest.json");
   const directory = manifest?.files.artists ? await savedMusic<ArtistDirectory>(manifest.files.artists) : null;

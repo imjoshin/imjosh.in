@@ -2,7 +2,6 @@
 
 import { ScrollView } from "./scroll-view";
 import { useMemo } from "react";
-import { useSearchParams } from "next/navigation";
 import { useArtistCollection, useArtistProfile } from "./use-artist-collection";
 import { MusicArtistAvatar } from "./music-artist-avatar";
 import { MusicHoverProvider, MusicLink } from "./music-entity-link";
@@ -24,13 +23,12 @@ const percent = (value: number, total: number) => value > 0 && total > 0 && valu
 const date = (value: string) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "medium" }).format(new Date(`${value}T12:00:00Z`));
 const month = (value: string) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", year: "numeric", month: "long" }).format(new Date(`${value}-01T12:00:00Z`));
 
-export function MusicArtistProfileView() {
-  const id = useSearchParams().get("id") || "";
+export function MusicArtistProfileView({ id, initialArtist }: { id: string; initialArtist: MusicArtistSummary }) {
   const { data, error: collectionError, retry: retryCollection } = useArtistCollection();
   const { profile, collection, error, retry } = useArtistProfile(data, id);
   const artist = (collection || data)?.directory.artists.find(item => item.id === id);
   if (!/^[a-f0-9]{24}$/.test(id) || data && !artist) return <div className="panel artist-empty"><h1 className="font-display text-[48px]">Artist not found</h1><p className="artist-note mt-4">This artist isn’t in the recorded listening history. Return to the artist list to find a familiar name.</p></div>;
-  if (!profile || !artist || !collection) return <div className="panel artist-empty" role="status"><h1 className="font-display text-[40px]">A closer listen.</h1><p className="artist-note mt-4">{error || collectionError ? "This artist’s listening history is unavailable right now." : "Loading this artist’s recorded listening history…"}</p>{(error || collectionError) && <button type="button" className="pill mt-5" onClick={() => { retryCollection(); retry(); }}>Try again</button>}</div>;
+  if (!profile || !artist || !collection) return <div className="panel artist-empty"><p className="music-label">A closer listen.</p><h1 className="font-display text-[clamp(40px,7vw,80px)] leading-tight mt-4">{initialArtist.name}</h1><p className="artist-note mt-4">{number(initialArtist.plays)} recorded {initialArtist.plays === 1 ? "play" : "plays"} · #{initialArtist.rank} all time</p><p role="status" className="artist-note mt-4">{error || collectionError ? "This artist’s listening history is unavailable right now." : "Loading this artist’s recorded listening history…"}</p>{(error || collectionError) && <button type="button" className="pill mt-5" onClick={() => { retryCollection(); retry(); }}>Try again</button>}</div>;
   return <>{(error || collectionError) && <p role="status" className="artist-note">The latest update is unavailable. Showing the saved artist profile. <button type="button" className="text-accent underline" onClick={() => { retryCollection(); retry(); }}>Try again</button></p>}<ArtistProfileContent key={id} artist={artist} profile={profile} totalPlays={collection.directory.totalPlays} generatedAt={collection.manifest.generatedAt} /></>;
 }
 

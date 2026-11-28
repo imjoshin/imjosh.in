@@ -1,12 +1,10 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
+import { socialPages } from "@/lib/social-pages";
+import socialImage from "../../../public/social/projects.png";
 import Image from "next/image";
 import { projects } from "../../../content/projects";
 
-export const metadata: Metadata = {
-  title: "Projects",
-  description: "Projects by Josh Johnson: CardScout, Dishin, and Oak Apparel.",
-  alternates: { canonical: "/projects/" },
-};
+export const metadata = pageMetadata(socialPages.projects, socialImage);
 
 export default function ProjectsPage() {
   return (

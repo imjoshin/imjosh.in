@@ -20,7 +20,7 @@ Custom definitions are event-scoped. `interaction_count` is a custom metric with
 
 | Events | Meaning and useful parameters |
 | --- | --- |
-| `page_view` | One per initial route and client route change, including browser back/forward. Filter and timeline URL changes are not visits. Includes sanitized page location, title, and previous route. |
+| `page_view` | One per initial route and client route change, including browser back/forward. Filter and timeline URL changes are not visits. Includes sanitized page location, title, and previous route. Artist profiles use `/music/artists/<id>/`, so each artist is a distinct route. Their server-rendered page title prevents stale titles during navigation. |
 | `navigation_click` | Internal route link activation, with `link_url`, `link_text`, `link_location`, and `method`. |
 | `outbound_click`, `social_click` | External HTTP(S) links, including photography, projects, Spotify songs/playlists, and social profiles. Social events add `social_network`. Touches that only open music detail cards do not count as outbound clicks. |
 | `scroll_depth` | Once at each 25%, 50%, 75%, and 90% milestone per route visit, as `percent_scrolled`. Pages that fit the viewport are excluded. |

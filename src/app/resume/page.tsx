@@ -1,7 +1,9 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
+import { socialPages } from "@/lib/social-pages";
+import socialImage from "../../../public/social/resume.png";
 import { experience, education, recommendations } from "../../../content/resume";
 
-export const metadata: Metadata = { title: "Resume", description: "Josh Johnson, Senior Engineering Manager at Tern. Experience in engineering, product, and building things that make people’s lives easier.", alternates: { canonical: "/resume/" } };
+export const metadata = pageMetadata(socialPages.resume, socialImage);
 
 export default function ResumePage() {
   return (

@@ -1,10 +1,12 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
+import { socialPages } from "@/lib/social-pages";
+import socialImage from "../../../public/social/music.png";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { MusicExplorer } from "@/components/music-explorer";
 import type { MusicArtistHistoryDataset, MusicDataset, MusicManifest, MusicPlaybackSnapshot, MusicRecommendationsDataset, MusicSoundtrackDataset, SpotifySnapshot } from "@/lib/music/types";
 
-export const metadata: Metadata = { title: "Music", description: "Josh Johnson’s music collection, current favorites, and listening history across platforms.", alternates: { canonical: "/music/" } };
+export const metadata = pageMetadata(socialPages.music, socialImage);
 async function saved<T>(file: string): Promise<T | null> {
   if (file !== "manifest.json" && !/^datasets\/[a-f0-9]{24}\.json$/.test(file)) return null;
   try { return JSON.parse(await readFile(join(process.cwd(), "public/music", file), "utf8")) as T; } catch { return null; }

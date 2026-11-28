@@ -22,9 +22,20 @@ const routeTitles: Record<string, string> = {
   "/uses": "Uses | Josh Johnson",
   "/music": "Music | Josh Johnson",
   "/music/artists": "Artists | Josh Johnson",
-  "/music/artist": "Artist listening history | Josh Johnson",
+  "/music/artists/:id": "Artist listening history | Josh Johnson",
   "/resume": "Resume | Josh Johnson",
 };
+export function analyticsPageTitle(pathname: string) {
+  const path = pathname.replace(/\/$/, "") || "/";
+  if (routeTitles[path]) return routeTitles[path];
+  if (/^\/music\/artists\/[a-f0-9]{24}$/.test(path)) {
+    // The destination's server-rendered title is available at the URL commit,
+    // even when Next.js has not updated document.title yet.
+    const page = document.querySelector?.<HTMLElement>("main[data-analytics-page-path]");
+    return page?.dataset.analyticsPagePath?.replace(/\/$/, "") === path && page.dataset.analyticsPageTitle || routeTitles["/music/artists/:id"];
+  }
+  return document.title;
+}
 export function analyticsEnabled(id: string | undefined, hostname: string, production: boolean, debug: boolean, optedOut: boolean) {
   return !!id && /^G-[A-Z0-9]+$/.test(id) && !optedOut && (debug || production && productionHosts.has(hostname));
 }
@@ -93,7 +104,7 @@ export function trackPageView(pathname: string) {
   lastPath = pathname;
   const pageLocation = analyticsUrl(location.href, true);
   const referrer = previousLocation || analyticsUrl(document.referrer);
-  const title = routeTitles[pathname.replace(/\/$/, "") || "/"] || document.title;
+  const title = analyticsPageTitle(pathname);
   window.gtag?.("set", { page_location: pageLocation, page_referrer: referrer, page_title: title });
   trackEvent("page_view", { page_location: pageLocation, page_referrer: referrer, page_title: title });
   previousLocation = pageLocation;

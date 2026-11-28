@@ -12,7 +12,10 @@ test("page motion follows Home, Projects, Uses, Music, Resume order in both dire
   assert.equal(pageDirection("/uses/?month=2020-04", "/uses"), "none");
   assert.equal(pageDirection("/missing", "/"), "back");
   assert.equal(pageDirection("/music/", "/music/artists/"), "forward");
-  assert.equal(pageDirection("/music/artists/", "/music/artist/?id=abc"), "forward");
-  assert.equal(pageDirection("/music/artist/?id=abc", "/music/artists/"), "back");
-  assert.equal(pageDirection("/music/artist/?id=abc", "/resume/"), "forward");
+  const artist = `/music/artists/${"a".repeat(24)}/`;
+  assert.equal(pageDirection("/music/artists/", artist), "forward");
+  assert.equal(pageDirection(artist, "/music/artists/"), "back");
+  assert.equal(pageDirection(artist, "/resume/"), "forward");
+  assert.equal(pageDirection("/resume/", artist), "back");
+  assert.equal(pageDirection(artist, `/music/artists/${"b".repeat(24)}/`), "none");
 });

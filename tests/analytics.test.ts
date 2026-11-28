@@ -26,7 +26,8 @@ test("pageviews deduplicate hydration and filters, preserve history, and attribu
   const browser: { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void } = {};
   const address = { hostname: "imjosh.in", pathname: "/", href: "https://imjosh.in/?secret=hidden&utm_source=test" };
   const preferences = { doNotTrack: "0", globalPrivacyControl: false };
-  const page = { title: "Home", referrer: "https://example.com/?private=value" };
+  let artistPage: { dataset: { analyticsPagePath: string; analyticsPageTitle: string } } | null = null;
+  const page = { title: "Home", referrer: "https://example.com/?private=value", querySelector: () => artistPage };
   const globals = { window: browser, location: address, navigator: preferences, document: page };
   for (const [key, value] of Object.entries(globals)) {
     const original = Object.getOwnPropertyDescriptor(globalThis, key);
@@ -64,14 +65,26 @@ test("pageviews deduplicate hydration and filters, preserve history, and attribu
   assert.equal(events("page_view").at(-1)?.page_title, "Artists | Josh Johnson");
   trackEvent("music_search", { section: "artist_search", metric: "artists", period: "all", method: "input" });
   assert.equal(events("music_search")[0].page_path, "/music/artists/");
-  address.pathname = "/music/artist/"; address.href = "https://imjosh.in/music/artist/?id=artist-one&query=never-send-this";
+  address.pathname = `/music/artists/${"a".repeat(24)}/`; address.href = `https://imjosh.in${address.pathname}?query=never-send-this`;
+  artistPage = { dataset: { analyticsPagePath: address.pathname, analyticsPageTitle: "Artist one listening history | Josh Johnson" } };
   trackPageView(address.pathname);
-  assert.equal(events("page_view").at(-1)?.page_title, "Artist listening history | Josh Johnson");
-  assert.equal(events("page_view").at(-1)?.page_location, "https://imjosh.in/music/artist/");
+  assert.equal(events("page_view").at(-1)?.page_title, artistPage.dataset.analyticsPageTitle);
+  assert.equal(events("page_view").at(-1)?.page_location, `https://imjosh.in${address.pathname}`);
   const views = events("page_view").length;
-  address.href = "https://imjosh.in/music/artist/?id=artist-two";
+  address.href = `https://imjosh.in${address.pathname}?query=changed`;
   trackPageView(address.pathname);
-  assert.equal(events("page_view").length, views, "query-only artist selections do not add pageviews");
+  assert.equal(events("page_view").length, views, "query-only changes do not add pageviews");
+  const firstArtist = address.pathname;
+  address.pathname = `/music/artists/${"b".repeat(24)}/`; address.href = `https://imjosh.in${address.pathname}`;
+  // A stale page/title must not attribute the next artist to the previous artist.
+  trackPageView(address.pathname);
+  assert.equal(events("page_view").length, views + 1, "different artist routes count separately");
+  assert.equal(events("page_view").at(-1)?.page_title, "Artist listening history | Josh Johnson");
+  artistPage = { dataset: { analyticsPagePath: firstArtist, analyticsPageTitle: "Artist one listening history | Josh Johnson" } };
+  address.pathname = firstArtist; address.href = `https://imjosh.in${firstArtist}`;
+  trackPageView(address.pathname);
+  assert.equal(events("page_view").length, views + 2, "returning to an artist via history counts once");
+  assert.equal(events("page_view").at(-1)?.page_title, artistPage.dataset.analyticsPageTitle);
   preferences.globalPrivacyControl = true;
   trackEvent("theme_change", { theme: "dark" });
   assert.equal(events("theme_change").length, 0);
