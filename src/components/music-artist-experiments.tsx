@@ -74,9 +74,14 @@ export function MusicArtistObsessions({ profile }: { profile: MusicArtistProfile
           {xTicks.map(value => <g key={value}><line x1={x(value)} x2={x(value)} y1="24" y2="284" stroke="var(--line)" strokeDasharray="3 6" /><text x={x(value)} y="310" textAnchor="middle">{number(value)}</text></g>)}
           <text x="64" y="14">Recorded plays</text><text x={(width + 40) / 2} y="343" textAnchor="middle">Months with a listen</text>
         </g>
-        {points.map(point => <circle key={point.key} data-obsession-key={point.key} cx={x(point.activeMonths)} cy={y(point.plays)} r={selection?.keys.includes(point.key) ? 7 : 4.5} fill={color(point.album?.key)} opacity={focusedAlbum && (point.album?.key || "unknown") !== focusedAlbum || lead && !selection?.keys.includes(point.key) ? .18 : .8} stroke={selection?.keys.includes(point.key) ? "var(--ink)" : "var(--bg)"} strokeWidth={selection?.keys.includes(point.key) ? 2 : 1} />)}
+        {points.map(point => {
+          const inspected = selection?.keys.includes(point.key);
+          const outsideAlbum = !!focusedAlbum && point.album?.key !== focusedAlbum;
+          const radius = inspected ? 7 : focusedAlbum ? outsideAlbum ? 3.5 : 5.5 : 4.5;
+          return <circle key={point.key} className="artist-obsession-dot" data-obsession-key={point.key} cx={x(point.activeMonths)} cy={y(point.plays)} r={radius} fill={color(point.album?.key)} opacity={outsideAlbum || lead && !inspected ? .18 : .8} stroke={inspected ? "var(--ink)" : "var(--bg)"} strokeWidth={inspected ? 2 : 1} />;
+        })}
       </svg>
-      {lead && <MusicChartTooltip id={`${id}-tooltip`} analyticsBucket={selected.length === 1 ? lead.key : "overlapping_songs"} analyticsGroup={profile.id} title={selected.length === 1 ? lead.name : `${selected.length} songs at this point`} x={x(lead.activeMonths) / width * 100} rowLimit={selected.length} maxHeight={360} scrollable={selected.length > 3} rows={selected.map(point => ({ key: point.key, label: point.name, value: point.plays, color: color(point.album?.key), entity: { kind: "track", name: point.name, artists: point.artists, url: point.url, image: point.image }, detail: `${number(point.activeMonths)} ${point.activeMonths === 1 ? "month" : "months"} · ${point.album?.name || "Album unknown"}` }))} secondary="Active months need not be consecutive. Counts reflect the recorded history." />}
+      {lead && <MusicChartTooltip id={`${id}-tooltip`} analyticsBucket={selected.length === 1 ? lead.key : "overlapping_songs"} analyticsGroup={profile.id} x={x(lead.activeMonths) / width * 100} rowLimit={selected.length} maxHeight={360} scrollable={selected.length > 3} rows={selected.map(point => ({ key: point.key, label: point.name, value: point.plays, color: color(point.album?.key), entity: { kind: "track", name: point.name, artists: point.artists, url: point.url, image: point.image }, detail: `${number(point.activeMonths)} ${point.activeMonths === 1 ? "month" : "months"} · ${point.album?.name || "Album unknown"}` }))} />}
     </div>
     <ScrollView axis="y" className="music-soundtrack-legend artist-obsessions-legend" role="group" aria-label="Highlight an album">
       <button className="artist-series-label" type="button" aria-pressed={!focusedAlbum} onClick={() => { setAlbum(null); dismiss(); }}>All albums</button>
@@ -117,6 +122,5 @@ export function MusicArtistYearFavorites({ profile, generatedAt }: { profile: Mu
         <div data-analytics-item-group={`${profile.id}:${item.year}:album`}><p className="artist-year-mobile-label music-label">Favorite album</p>{item.albumDetailsAvailable ? <YearRecording recording={item.album} kind="album" /> : <p className="artist-note">Not available yet</p>}</div>
       </li>)}</ol>
     </ScrollView>
-    <p className="artist-note mt-4">Calendar years use Eastern Time. Favorites mean most recorded plays. Some Google Play Music history is missing from around November 2014 through April 2020.</p>
   </section>;
 }

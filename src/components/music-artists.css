@@ -66,6 +66,7 @@
 .artist-catalog-depth .music-depth-scroll { --scroll-fade: 16px; max-height: calc(640px + 2 * var(--scroll-fade-y)); overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; padding-inline: 4px; margin-inline: -4px; }
 .artist-catalog-depth .music-depth-rows > [data-divider-before] { border-top: 1px solid var(--line); padding-top: 24px; margin-top: 9px; }
 .artist-obsessions svg { height: 360px; }
+.artist-obsession-dot { transition: r .24s cubic-bezier(.22,1,.36,1), opacity .24s, stroke .24s, stroke-width .24s; }
 .artist-obsessions-legend { margin-top: calc(16px - var(--scroll-fade-y)); max-height: calc(150px + 2 * var(--scroll-fade-y)); }
 .artist-year-columns, .artist-year-row { display: grid; grid-template-columns: 100px minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
 .artist-year-columns { margin-top: 28px; padding: 0 8px 12px; color: var(--mute); font-size: 12px; }
