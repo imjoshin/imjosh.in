@@ -9,6 +9,9 @@
 [[plugins]]
   package = "./netlify/plugins/prepare-music"
 
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
 [dev]
   command = "npm run dev"
   targetPort = 3000

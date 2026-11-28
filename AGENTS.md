@@ -1,6 +1,6 @@
 # imjosh.in
 
-This is Josh Johnson’s personal site, rewritten with Next.js App Router, React, TypeScript, and Tailwind CSS. It uses pre-rendered pages and Netlify's Next.js runtime on the existing site, with dynamic fallback for newly published artist IDs.
+This is Josh Johnson’s personal site, rewritten with Next.js App Router, React, TypeScript, and Tailwind CSS. It uses pre-rendered pages and Netlify's Next.js runtime on the existing site, with dynamic fallback for newly published artist IDs. Keep `@netlify/plugin-nextjs` explicitly enabled in `netlify.toml`; this project does not automatically install the adapter.
 
 ## Source of truth
 

@@ -49,7 +49,7 @@ npm run deploy:preview
 npm run deploy
 ```
 
-`netlify.toml` sets `npm run build`, publishes `.next/`, selects Node 24, and uses Netlify’s automatic Next.js adapter for cached pre-rendered pages and the dynamic artist fallback. The old Gatsby build plugin has been removed from the Netlify project. Git pushes to `main` also trigger Netlify’s production build.
+`netlify.toml` sets `npm run build`, publishes `.next/`, selects Node 24, and explicitly enables Netlify’s Next.js adapter for cached pre-rendered pages and the dynamic artist fallback. The old Gatsby build plugin has been removed from the Netlify project. Git pushes to `main` also trigger Netlify’s production build.
 
 The Next.js runtime serves client navigation and RSC requests for hybrid builds. The postbuild helper retains Windows RSC segment normalization for legacy static exports and skips it for runtime builds.
 
