@@ -29,7 +29,7 @@ export function localStore(root = resolve(".music")): MusicStore {
   const path = (key: string) => { const target = resolve(root, key); const rel = relative(root, target); if (!rel || rel.startsWith("..") || /^[A-Za-z]:/.test(rel)) throw new Error("Invalid music storage key"); return target; };
   return {
     async acquireLock(key) {
-      const target = path(key); await mkdir(dirname(target), { recursive: true });
+      const target = `${path(key)}.lock`; await mkdir(dirname(target), { recursive: true });
       // Keep local locks exclusive until release. Never steal a live process's
       // lock on a timer; after a crash an abandoned local lock needs removing.
       let handle;
@@ -47,7 +47,7 @@ export function localStore(root = resolve(".music")): MusicStore {
     },
     async get(key) { try { return await readFile(path(key)); } catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return null; throw error; } },
     async set(key, value) { const target = path(key); await mkdir(dirname(target), { recursive: true }); const temp = `${target}.${process.pid}.tmp`; await writeFile(temp, value); await rename(temp, target); },
-    async list(prefix) { const keys: string[] = []; const walk = async (dir: string) => { for (const entry of await readdir(dir, { withFileTypes: true }).catch((e: NodeJS.ErrnoException) => { if (e.code === "ENOENT") return []; throw e; })) { const full = join(dir, entry.name); if (entry.isDirectory()) await walk(full); else { const key = relative(root, full).replaceAll("\\", "/"); if (key.startsWith(prefix) && !key.endsWith(".tmp")) keys.push(key); } } }; await walk(root); return keys.sort(); },
+    async list(prefix) { const keys: string[] = []; const walk = async (dir: string) => { for (const entry of await readdir(dir, { withFileTypes: true }).catch((e: NodeJS.ErrnoException) => { if (e.code === "ENOENT") return []; throw e; })) { const full = join(dir, entry.name); if (entry.isDirectory()) await walk(full); else { const key = relative(root, full).replaceAll("\\", "/"); if (key.startsWith(prefix) && !key.endsWith(".tmp") && !key.endsWith(".lock")) keys.push(key); } } }; await walk(root); return keys.sort(); },
   };
 }
 export function blobStore(name: string, credentials?: { siteID: string; token: string }): MusicStore {

@@ -96,8 +96,13 @@ test("store locking protects concurrent writers and always releases after failur
   const root = await mkdtemp(join(tmpdir(), "artist-slugs-"));
   try {
     const one = localStore(root), two = localStore(root), pub = memory(), a = artist("a", "Shared");
+    // A full production pull can copy a released Netlify lease into local state.
+    // Local filesystem lock markers must neither conflict with it nor be exported.
+    await writeJson(one, ARTIST_SLUGS_LOCK, { expiresAt: 0 });
     const release = await one.acquireLock!(ARTIST_SLUGS_LOCK, 60000);
     assert.ok(release);
+    assert.deepEqual(await readJson(one, ARTIST_SLUGS_LOCK), { expiresAt: 0 });
+    assert.ok(!(await one.list("state/")).includes(`${ARTIST_SLUGS_LOCK}.lock`));
     await assert.rejects(saveArtistSlugs(two, pub.store, directory([a])), /locked/);
     await release();
     await one.set(ARTIST_SLUGS_FILE, Buffer.from("invalid JSON"));
