@@ -39,7 +39,6 @@ export function MusicSeasonUnique({ data, period, loading }: { data: MusicDatase
   return <section className="music-season-unique" data-analytics-view="season_unique" data-analytics-period={displayedPeriod} data-analytics-metric="artists" aria-labelledby="season-unique-title" aria-busy={loading}>
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div><p className="music-label">A change in the air</p><h2 id="season-unique-title" className="mt-2 font-display text-[clamp(36px,4vw,48px)] leading-none">Season <em className="text-accent">unique.</em></h2></div>
-      <p className="text-[14px] text-muted">{range}</p>
     </div>
     <p className="mb-6 max-w-[72ch] text-[14px] leading-relaxed text-muted">Up to five distinct favorites per season, starting with the top {musicSeasonArtistStep} and looking as deep as the top {musicSeasonArtistLimit} when needed. Each artist appears in only one season for {/^\d{4}$/.test(displayedPeriod) ? "that year" : "this period"}. Winter starts in December of the previous year.</p>
     <div className="music-season-grid">
