@@ -423,8 +423,10 @@ input.music-year-slider { appearance: none; display: block; width: 100%; height:
 }
 @keyframes music-soundtrack-reveal { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 @media (max-width: 767px) {
-  .music-record-scene { min-height: 326px; }
-  .music-record { width: min(230px, 100%); }
+  .music-feature { grid-template-columns: minmax(0, 1fr); }
+  /* Crop at 57% of the record diameter to keep about 70% of the center artwork visible. */
+  .music-record-scene { width: min(620px, 120%); min-height: 0; aspect-ratio: 100 / 57; justify-self: center; padding: 0; }
+  .music-record { position: absolute; top: 0; width: 100%; }
   .music-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .music-stat-grid .music-label { font-size: 11px; }
 }

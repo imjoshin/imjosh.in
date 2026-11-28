@@ -65,6 +65,16 @@ test("pageviews deduplicate hydration and filters, preserve history, and attribu
   assert.equal(events("page_view").at(-1)?.page_title, "Artists | Josh Johnson");
   trackEvent("music_search", { section: "artist_search", metric: "artists", period: "all", method: "input" });
   assert.equal(events("music_search")[0].page_path, "/music/artists/");
+  const directoryViews = events("page_view").length;
+  for (const [method, item_group] of [["scroll", "top_artists"], ["keyboard", "search_results"], ["click", "search_results"]]) {
+    trackEvent("music_list_expand", { section: "artist_results", metric: "artists", period: "all", item_group, method });
+    const expansion = events("music_list_expand").at(-1)!;
+    assert.equal(expansion.page_path, "/music/artists/");
+    assert.equal(expansion.section, "artist_results");
+    assert.equal(expansion.item_group, item_group);
+    assert.equal(expansion.method, method);
+  }
+  assert.equal(events("page_view").length, directoryViews, "artist pagination does not add visits");
   address.pathname = `/music/artists/${"a".repeat(24)}/`; address.href = `https://imjosh.in${address.pathname}?query=never-send-this`;
   artistPage = { dataset: { analyticsPagePath: address.pathname, analyticsPageTitle: "Artist one listening history | Josh Johnson" } };
   trackPageView(address.pathname);
