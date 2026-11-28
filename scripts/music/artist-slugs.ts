@@ -28,7 +28,7 @@ export function parseArtistSlugRegistry(value: unknown): ArtistSlugRegistry {
 export function assignArtistSlugs(artists: MusicArtistSummary[], existing: ArtistSlugRegistry = { version: 1, slugs: {} }, published: MusicArtistSummary[] = []): ArtistSlugRegistry {
   const slugs = { ...parseArtistSlugRegistry(existing).slugs };
   const owners = new Map(Object.entries(slugs).map(([id, slug]) => [slug, id]));
-  for (const artist of published) {
+  for (const artist of published.flatMap(artist => [artist, ...artist.aliases || []])) {
     if (artist.slug === undefined) continue;
     if (!isArtistId(artist.id) || !isArtistSlug(artist.slug) || slugs[artist.id] && slugs[artist.id] !== artist.slug || owners.has(artist.slug) && owners.get(artist.slug) !== artist.id) throw new Error("Published artist slug conflicts with saved assignments");
     slugs[artist.id] = artist.slug; owners.set(artist.slug, artist.id);
@@ -79,7 +79,7 @@ export async function saveArtistSlugs(privateStore: MusicStore, publicStore: Mus
     const registry = assignArtistSlugs(validateArtistDirectory(directory).artists, existing, published);
     // Save reservations before any public release, so a failed release retries the same URLs.
     if (JSON.stringify(existing) !== JSON.stringify(registry)) await writeJson(privateStore, ARTIST_SLUGS_FILE, registry);
-    return { ...directory, artists: directory.artists.map(artist => ({ ...artist, slug: registry.slugs[artist.id] })) };
+    return { ...directory, artists: directory.artists.map(artist => ({ ...artist, slug: registry.slugs[artist.id], ...(artist.aliases ? { aliases: artist.aliases.map(alias => ({ ...alias, ...(registry.slugs[alias.id] ? { slug: registry.slugs[alias.id] } : {}) })) } : {}) })) };
   } finally {
     try { await release?.(); } finally { activeStores.delete(privateStore); }
   }

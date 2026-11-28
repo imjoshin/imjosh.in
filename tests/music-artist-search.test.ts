@@ -31,3 +31,10 @@ test("blank queries restore lifetime ranking and unknown searches remain empty",
   assert.deepEqual(search("zzxxqqvvnnmm"), []);
   assert.deepEqual(search("pop"), search("pop"));
 });
+
+test("both merged artist spellings find one canonical result", () => {
+  const artist: MusicArtistSummary = { ...artists[0], name: "Strings And Heart", slug: "strings-and-heart", aliases: [{ id: "old", name: "Strings & Heart", slug: "strings-and-heart-2" }] };
+  const merged = createArtistSearch([artist]);
+  assert.deepEqual(merged("Strings And Heart"), [artist]);
+  assert.deepEqual(merged("Strings & Heart"), [artist]);
+});

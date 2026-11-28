@@ -3,14 +3,14 @@ import { DirectionalLink } from "@/components/navigation-motion";
 import { MusicArtistProfileView } from "@/components/music-artist-profile";
 import { pageMetadata } from "@/lib/metadata";
 import { artistPage, savedArtistImages, savedArtistPages } from "@/lib/music/artist-pages";
-import { artistPageDescription, artistPageTitle, artistPath } from "@/lib/music/artist-routes";
+import { artistPageDescription, artistPageTitle, artistPath, artistRouteSegments } from "@/lib/music/artist-routes";
 import { socialTitle } from "@/lib/social-pages";
 import fallbackImage from "../../../../../public/social/artists.png";
 
 export const dynamicParams = true;
 export const revalidate = 60;
 export async function generateStaticParams() {
-  return (await savedArtistPages()).flatMap(artist => [{ id: artist.slug || artist.id }, ...(artist.slug ? [{ id: artist.id }] : [])]);
+  return (await savedArtistPages()).flatMap(artist => artistRouteSegments(artist).map(id => ({ id })));
 }
 async function savedArtist(segment: string) {
   const artist = await artistPage(segment);

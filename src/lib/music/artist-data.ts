@@ -1,5 +1,5 @@
 import type { MusicArtistDirectory, MusicArtistProfile, MusicManifest } from "./types.ts";
-import { isArtistSlug } from "./artist-routes.ts";
+import { isArtistId, isArtistSlug } from "./artist-routes.ts";
 
 export interface ArtistCollection { manifest: MusicManifest; directory: MusicArtistDirectory }
 export type ArtistReader = <T>(file: string) => Promise<T>;
@@ -11,6 +11,12 @@ export function validateArtistDirectory(value: MusicArtistDirectory) {
     if (ids.has(artist.id) || artist.slug !== undefined && (!isArtistSlug(artist.slug) || slugs.has(artist.slug))) throw new Error("Invalid or duplicate artist route");
     ids.add(artist.id);
     if (artist.slug) slugs.add(artist.slug);
+    if (artist.aliases !== undefined && !Array.isArray(artist.aliases)) throw new Error("Invalid artist aliases");
+    for (const alias of artist.aliases || []) {
+      if (!alias || !isArtistId(alias.id) || typeof alias.name !== "string" || ids.has(alias.id) || alias.slug !== undefined && (!isArtistSlug(alias.slug) || slugs.has(alias.slug))) throw new Error("Invalid or duplicate artist alias route");
+      ids.add(alias.id);
+      if (alias.slug) slugs.add(alias.slug);
+    }
   }
   return value;
 }

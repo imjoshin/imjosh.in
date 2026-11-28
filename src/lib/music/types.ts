@@ -72,10 +72,12 @@ export interface MusicEntityDataset {
   entities: Record<string, MusicEntity>;
 }
 
+export interface MusicArtistAlias { id: string; name: string; slug?: string }
 export interface MusicArtistSummary {
   id: string;
   /** Absent only in public datasets published before canonical name URLs. */
   slug?: string;
+  aliases?: MusicArtistAlias[];
   name: string;
   genres: string[];
   image: string | null;

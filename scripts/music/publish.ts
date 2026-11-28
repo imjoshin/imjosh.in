@@ -6,7 +6,7 @@ import { publicSpotifyRecentTracks, recentTracksFromListens } from "../../src/li
 import { digest, musicTrack } from "../../src/lib/music/normalize.ts";
 import { allListens, readJson, writeJson, type MusicStore } from "./store.ts";
 import type { GenreIndex } from "./spotify.ts";
-import type { MusicEntity, MusicSongsDataset, MusicManifest, MusicPlaybackSnapshot, MusicTrack, SpotifySnapshot } from "../../src/lib/music/types.ts";
+import type { MusicArtistDirectory, MusicEntity, MusicSongsDataset, MusicManifest, MusicPlaybackSnapshot, MusicTrack, SpotifySnapshot } from "../../src/lib/music/types.ts";
 import { isKidsGenre, isDisneyMusic } from "../../src/lib/music/genres.ts";
 import { aggregateEntities, type MusicEntityMetadata } from "../../src/lib/music/entities.ts";
 import type { MusicEntityRef } from "../../src/lib/music/types.ts";
@@ -19,6 +19,8 @@ import { spotifyImage } from "../../src/lib/music/entity-links.ts";
 import { nextHistoryRefreshAt } from "./history-fingerprint.ts";
 import { aggregateArtistProfiles, artistProfileId } from "../../src/lib/music/artist-profiles.ts";
 import { saveArtistSlugs } from "./artist-slugs.ts";
+import { addArtistAliasEntities, createArtistAliases } from "./artist-aliases.ts";
+import { artistFile, validateArtistDirectory } from "../../src/lib/music/artist-data.ts";
 
 export async function publishMusic(privateStore: MusicStore, publicStore: MusicStore, now = new Date(), artistGenreCatalog: ArtistGenreCatalog = parseArtistGenreCatalog(savedArtistGenres)) {
   const excluded = await readJson<Record<string, { reason: string; excludedAt: string }>>(privateStore, "catalog/excluded-imports.json") || {};
@@ -30,7 +32,7 @@ export async function publishMusic(privateStore: MusicStore, publicStore: MusicS
     const track = listen.platform === "youtube-music" && listen.track.platformId ? google[listen.track.platformId] : null;
     if (track) listen.track = { ...listen.track, ...track, genres: [...new Set([...listen.track.genres, ...track.genres])] };
   }
-  const verifiedRows = rows.filter(listen => !policy?.requireGoogleLibraryMatch || listen.platform !== "youtube-music" || !!(listen.track.platformId && google[listen.track.platformId]));
+  let verifiedRows = rows.filter(listen => !policy?.requireGoogleLibraryMatch || listen.platform !== "youtube-music" || !!(listen.track.platformId && google[listen.track.platformId]));
   const spotifyGenres = await readJson<GenreIndex>(privateStore, "catalog/genres.json") || {};
   const genres = resolveArtistGenres(spotifyGenres, artistGenreCatalog);
   const catalog = await readJson<Record<string, any>>(privateStore, "catalog/spotify-tracks.json.gz") || {};
@@ -50,10 +52,20 @@ export async function publishMusic(privateStore: MusicStore, publicStore: MusicS
   }
   for (const [key, values] of genreByTrack) genreByTrack.set(key, new Set(normalizeArtistGenres([...values])));
   for (const l of verifiedRows) l.track.genres = [...genreByTrack.get(l.track.key) || []];
+  const previous = await readJson<MusicManifest>(publicStore, "manifest.json");
+  const previousArtists = previous?.files.artists;
+  if (previousArtists && !artistFile(previousArtists)) throw new Error("Invalid previous artist directory filename");
+  const priorDirectory = previousArtists ? validateArtistDirectory((await readJson<MusicArtistDirectory>(publicStore, previousArtists))!) : null;
+  const providerIds = new Map<string, Set<string>>();
+  const rememberArtist = (name: string, id?: string | null) => { if (id) { const key = artistGenreKey(name), ids = providerIds.get(key) || new Set<string>(); ids.add(id); providerIds.set(key, ids); } };
+  for (const [name, item] of Object.entries(spotifyGenres)) rememberArtist(name, item.artistId);
+  for (const item of Object.values(artistGenreCatalog.artists)) rememberArtist(item.name, item.spotifyArtistId);
+  for (const track of Object.values(catalog)) for (const artist of track.artists || []) rememberArtist(artist.name || "", artist.id);
+  const artistAliases = createArtistAliases(verifiedRows, priorDirectory?.artists || [], providerIds, now);
+  verifiedRows = artistAliases.rows;
   const result = aggregateMusic(verifiedRows, now);
   // Write immutable payloads first; switch one manifest last so readers never see a partial release.
   const manifest: MusicManifest = { ...result.manifest, files: {} };
-  const previous = await readJson<MusicManifest>(publicStore, "manifest.json");
   async function immutable(key: string, value: object) {
     const priorFile = previous?.files[key];
     if (priorFile && /^datasets\/[a-f0-9]{24}\.json$/.test(priorFile)) {
@@ -85,6 +97,8 @@ export async function publishMusic(privateStore: MusicStore, publicStore: MusicS
     for (const range of Object.values(spotify.ranges)) {
       range.tracks = range.tracks.filter(t => !kids(t.artists) && !isDisneyMusic({ title: t.name, artists: t.artists }) && !disneyTracks.has(musicTrack(t.name, t.artists).key) && ![...genreByTrack.get(musicTrack(t.name, t.artists).key) || []].some(isKidsGenre));
       range.artists = range.artists.filter(a => !kids([a.name]) && !isDisneyMusic({ artists: [a.name] }));
+      range.tracks = range.tracks.map(artistAliases.recording);
+      range.artists = [...new Map(range.artists.map(artist => [artistGenreKey(artistAliases.name(artist.name)), { ...artist, name: artistAliases.name(artist.name) }])).values()];
       for (const artist of range.artists) artist.image = spotifyImage(artist.image) || artistImages[artistGenreKey(artist.name)]?.images.find(image => spotifyImage(image.url))?.url || null;
       favorites.push(...range.tracks.map(t => ({ kind: "track" as const, name: t.name, artists: t.artists, url: t.url, image: t.image })), ...range.artists.map(a => ({ kind: "artist" as const, name: a.name, url: a.url, image: a.image })));
       entityMetadata.push(...range.artists.map(a => ({ kind: "artist" as const, name: a.name, url: a.url, image: a.image, genres: genres[artistGenreKey(a.name)]?.genres || [] })));
@@ -99,16 +113,24 @@ export async function publishMusic(privateStore: MusicStore, publicStore: MusicS
     if (prior?.version === 1) playback = prior;
   }
   playback = { ...playback, recentTracks: publicSpotifyRecentTracks(await readJson<SpotifyPlaybackSource>(privateStore, "state/spotify-last-tracks.json"), genres, now) ?? recentTracksFromListens(verifiedRows, now) };
+  playback = { ...playback, track: playback.track ? artistAliases.recording(playback.track) : null, recentTracks: playback.recentTracks!.map(artistAliases.recording) };
   if (playback.track) favorites.push({ kind: "track", ...playback.track });
   favorites.push(...playback.recentTracks!.map(track => ({ kind: "track" as const, ...track })));
-  const entities = aggregateEntities(verifiedRows, favorites, entityMetadata, now);
+  const entities = aggregateEntities(verifiedRows, favorites.map(artistAliases.ref), entityMetadata.map(item => ({ ...artistAliases.ref(item), ...(item.albumArtists ? { albumArtists: artistAliases.credits(item.albumArtists) } : {}) })), now);
+  addArtistAliasEntities(entities.entities, artistAliases.aliases);
   for (const entity of Object.values(entities.entities)) if (entity.kind === "artist" && entity.plays > 0) entity.profileId = artistProfileId(entity.name);
   const artistProfiles = aggregateArtistProfiles(verifiedRows, entities.entities, genres, now);
+  for (const artist of artistProfiles.directory.artists) {
+    const aliases = artistAliases.aliases.get(artist.id);
+    if (aliases?.length) artist.aliases = aliases;
+  }
   artistProfiles.directory = await saveArtistSlugs(privateStore, publicStore, artistProfiles.directory, previous?.files.artists);
   for (const artist of artistProfiles.directory.artists) {
     const entity = entities.entities[musicEntityKey("artist", artist.name)];
     if (entity?.profileId === artist.id) entity.profileSlug = artist.slug;
   }
+  const aliasedEntities = Object.entries(entities.entities).filter(([key, entity]) => key !== entity.key);
+  for (const profile of Object.values(artistProfiles.profiles)) for (const [key, entity] of aliasedEntities) if (profile.entities[entity.key]) profile.entities[key] = entity;
   // Profile payloads have no per-run timestamp: unchanged content needs no read or write.
   const profileEntries = Object.entries(artistProfiles.profiles);
   for (let offset = 0; offset < profileEntries.length; offset += 8) {
@@ -211,7 +233,7 @@ export async function publishMusic(privateStore: MusicStore, publicStore: MusicS
   for (const dataset of Object.values(soundtrack)) for (const metric of ["artists", "albums"] as const) {
     for (const line of dataset.metrics[metric].series) include({ kind: metric === "artists" ? "artist" : "album", ...line });
   }
-  await immutable("entities", { ...entities, entities: Object.fromEntries(Object.entries(entities.entities).filter(([key]) => visible.has(key))) });
+  await immutable("entities", { ...entities, entities: Object.fromEntries(Object.entries(entities.entities).filter(([key, entity]) => visible.has(key) || visible.has(entity.key))) });
   manifest.notes.push("Tracks with known kids genres and identified Disney music are excluded from all summaries. Unclassified genres remain unknown.", "Soundtrack charts follow the selected listening period: daily for the last 30 days, monthly for the last year or a calendar year, and yearly for all time. Each bucket contributes its top five, with single plays qualifying for the last 30 days and at least 11 plays required for other periods. Song files retain all approved matching plays in the selected window, including low-volume buckets.");
   await writeJson(publicStore, "manifest.json", manifest);
   return { listens: verifiedRows.length, datasets: Object.keys(manifest.files).length, manifest, nextRefreshAt: nextHistoryRefreshAt(verifiedRows, now) };
