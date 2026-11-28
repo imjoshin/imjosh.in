@@ -70,10 +70,13 @@ test("publication registers complete profiles, includes popover links, omits aff
   const manifest = (await readJson<MusicManifest>(publicStore.store, "manifest.json"))!;
   const directory = (await readJson<MusicArtistDirectory>(publicStore.store, manifest.files.artists))!;
   assert.equal(directory.artists.length, 1); assert.equal(directory.artists[0].plays, 110);
+  assert.equal(directory.artists[0].slug, "artist");
   const id = directory.artists[0].id, profile = (await readJson<MusicArtistProfile>(publicStore.store, manifest.files[`artist/${id}`]))!;
   assert.equal(profile.tracks.length, 110); assert.equal(profile.plays, 110);
   const hover = (await readJson<MusicEntityDataset>(publicStore.store, manifest.files.entities))!;
   assert.equal(hover.entities[musicEntityKey("artist", "Artist")].profileId, id);
+  assert.equal(hover.entities[musicEntityKey("artist", "Artist")].profileSlug, "artist");
+  assert.equal(profile.entities[musicEntityKey("artist", "Artist")].profileSlug, "artist");
   assert.equal(hover.entities[musicEntityKey("artist", "Affinity only")].profileId, undefined);
   publicStore.writes.length = 0;
   await publishMusic(privateStore.store, publicStore.store, new Date("2026-11-28T16:00:00Z"));
@@ -81,6 +84,28 @@ test("publication registers complete profiles, includes popover links, omits aff
   assert.equal(next.files[`artist/${id}`], manifest.files[`artist/${id}`]);
   assert.equal(publicStore.writes.includes(manifest.files[`artist/${id}`]), false);
   assert.equal(publicStore.writes.at(-1), "manifest.json");
+});
+
+test("failed publication retains slug reservations when a competing artist gains more plays before retry", async () => {
+  const privateStore = memory(), publicStore = memory();
+  const first = "Shared Name", second = "Shared-Name";
+  await saveListens(privateStore.store, [event("a", "2026-11-27T17:00:00Z", "Song", [first]), event("b", "2026-11-27T17:01:00Z", "Song", [first]), event("c", "2026-11-27T17:02:00Z", "Song", [second])]);
+  const write = publicStore.store.set;
+  let fail = true;
+  publicStore.store.set = async (key, bytes) => {
+    const value = JSON.parse(Buffer.from(bytes).toString("utf8"));
+    if (fail && value.totalPlays !== undefined && Array.isArray(value.artists)) throw new Error("Publication interrupted");
+    await write(key, bytes);
+  };
+  await assert.rejects(publishMusic(privateStore.store, publicStore.store, now), /Publication interrupted/);
+  assert.equal(await readJson(publicStore.store, "manifest.json"), null);
+  await saveListens(privateStore.store, Array.from({ length: 4 }, (_, i) => event(`extra-${i}`, "2026-11-27T18:00:00Z", "Other", [second])));
+  fail = false;
+  const published = await publishMusic(privateStore.store, publicStore.store, now);
+  const directory = (await readJson<MusicArtistDirectory>(publicStore.store, published.manifest.files.artists))!;
+  assert.equal(directory.artists[0].id, artistProfileId(second));
+  assert.equal(directory.artists.find(artist => artist.id === artistProfileId(first))?.slug, "shared-name");
+  assert.equal(directory.artists.find(artist => artist.id === artistProfileId(second))?.slug, "shared-name-2");
 });
 
 test("artist readers keep directory/profile revisions together and reject unsafe files and invalid profiles", async () => {

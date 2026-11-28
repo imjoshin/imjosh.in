@@ -53,6 +53,7 @@ export interface MusicEntityRef {
 }
 export interface MusicEntity extends MusicEntityRef {
   profileId?: string;
+  profileSlug?: string;
   key: string;
   plays: number;
   firstListen: string | null;
@@ -73,6 +74,8 @@ export interface MusicEntityDataset {
 
 export interface MusicArtistSummary {
   id: string;
+  /** Absent only in public datasets published before canonical name URLs. */
+  slug?: string;
   name: string;
   genres: string[];
   image: string | null;

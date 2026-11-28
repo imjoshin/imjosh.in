@@ -1,10 +1,17 @@
 import type { MusicArtistDirectory, MusicArtistProfile, MusicManifest } from "./types.ts";
+import { isArtistSlug } from "./artist-routes.ts";
 
 export interface ArtistCollection { manifest: MusicManifest; directory: MusicArtistDirectory }
 export type ArtistReader = <T>(file: string) => Promise<T>;
 export const artistFile = (file: string) => /^datasets\/[a-f0-9]{24}\.json$/.test(file);
 export function validateArtistDirectory(value: MusicArtistDirectory) {
   if (value?.version !== 1 || !Array.isArray(value.artists) || !Number.isFinite(value.totalPlays) || value.artists.some(artist => !/^[a-f0-9]{24}$/.test(artist.id) || typeof artist.name !== "string" || !Array.isArray(artist.genres) || artist.genres.some(genre => typeof genre !== "string") || !Number.isSafeInteger(artist.plays) || artist.plays < 1 || !Number.isSafeInteger(artist.rank))) throw new Error("Unsupported artist directory");
+  const ids = new Set<string>(), slugs = new Set<string>();
+  for (const artist of value.artists) {
+    if (ids.has(artist.id) || artist.slug !== undefined && (!isArtistSlug(artist.slug) || slugs.has(artist.slug))) throw new Error("Invalid or duplicate artist route");
+    ids.add(artist.id);
+    if (artist.slug) slugs.add(artist.slug);
+  }
   return value;
 }
 export async function readArtistCollection(read: ArtistReader): Promise<ArtistCollection> {

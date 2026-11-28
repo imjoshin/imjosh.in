@@ -18,4 +18,11 @@ test("page motion follows Home, Projects, Uses, Music, Resume order in both dire
   assert.equal(pageDirection(artist, "/resume/"), "forward");
   assert.equal(pageDirection("/resume/", artist), "back");
   assert.equal(pageDirection(artist, `/music/artists/${"b".repeat(24)}/`), "none");
+  const slug = "/music/artists/owl-city/";
+  assert.equal(pageDirection("/music/artists/", slug), "forward");
+  assert.equal(pageDirection(slug, "/music/artists/"), "back");
+  assert.equal(pageDirection(slug, "/resume/"), "forward");
+  assert.equal(pageDirection("/resume/", slug), "back");
+  assert.equal(pageDirection(slug, "/music/artists/artist-2/"), "none");
+  assert.equal(pageDirection(artist, slug), "none");
 });

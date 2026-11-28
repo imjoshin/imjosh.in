@@ -18,6 +18,7 @@ import { ARTIST_IMAGES_FILE, type ArtistImages } from "./artist-images.ts";
 import { spotifyImage } from "../../src/lib/music/entity-links.ts";
 import { nextHistoryRefreshAt } from "./history-fingerprint.ts";
 import { aggregateArtistProfiles, artistProfileId } from "../../src/lib/music/artist-profiles.ts";
+import { saveArtistSlugs } from "./artist-slugs.ts";
 
 export async function publishMusic(privateStore: MusicStore, publicStore: MusicStore, now = new Date(), artistGenreCatalog: ArtistGenreCatalog = parseArtistGenreCatalog(savedArtistGenres)) {
   const excluded = await readJson<Record<string, { reason: string; excludedAt: string }>>(privateStore, "catalog/excluded-imports.json") || {};
@@ -103,6 +104,11 @@ export async function publishMusic(privateStore: MusicStore, publicStore: MusicS
   const entities = aggregateEntities(verifiedRows, favorites, entityMetadata, now);
   for (const entity of Object.values(entities.entities)) if (entity.kind === "artist" && entity.plays > 0) entity.profileId = artistProfileId(entity.name);
   const artistProfiles = aggregateArtistProfiles(verifiedRows, entities.entities, genres, now);
+  artistProfiles.directory = await saveArtistSlugs(privateStore, publicStore, artistProfiles.directory, previous?.files.artists);
+  for (const artist of artistProfiles.directory.artists) {
+    const entity = entities.entities[musicEntityKey("artist", artist.name)];
+    if (entity?.profileId === artist.id) entity.profileSlug = artist.slug;
+  }
   // Profile payloads have no per-run timestamp: unchanged content needs no read or write.
   const profileEntries = Object.entries(artistProfiles.profiles);
   for (let offset = 0; offset < profileEntries.length; offset += 8) {

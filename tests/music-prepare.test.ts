@@ -8,7 +8,7 @@ import type { MusicArtistDirectory, MusicManifest } from "../src/lib/music/types
 function fixture() {
   const values = new Map<string, Uint8Array>(), writes: string[] = [];
   const store: MusicStore = { async get(key) { return values.get(key) || null; }, async set(key, value) { writes.push(key); values.set(key, value); }, async list() { throw new Error("Preparation must not scan a private archive"); } };
-  const directory: MusicArtistDirectory = { version: 1, timezone: "America/New_York", totalPlays: 1, artists: [{ id: "a".repeat(24), name: "Artist", genres: [], image: null, url: null, plays: 1, rank: 1 }] };
+  const directory: MusicArtistDirectory = { version: 1, timezone: "America/New_York", totalPlays: 1, artists: [{ id: "a".repeat(24), slug: "artist", name: "Artist", genres: [], image: null, url: null, plays: 1, rank: 1 }] };
   const remote = new Map<string, Uint8Array>();
   const dataset = (value: object) => { const bytes = Buffer.from(JSON.stringify(value)), file = `datasets/${digest(bytes).slice(0, 24)}.json`; remote.set(file, bytes); return file; };
   const manifest: MusicManifest = { version: 1, generatedAt: "2026-11-28T12:00:00Z", timezone: directory.timezone, periods: ["all"], platforms: [], notes: [], files: { artists: dataset(directory), all: dataset({ plays: 1 }) } };
@@ -107,4 +107,12 @@ test("invalid manifests, permanently missing files, and empty directories never 
     if (kind === "missing") assert.equal(f.requests.filter(file => file === f.manifest.files.all).length, 1);
     if (kind === "checksum") assert.equal(f.requests.filter(file => file === f.manifest.files.all).length, 3);
   }
+});
+
+test("release preparation retains ID fallback for artists without a slug", async () => {
+  const f = fixture();
+  const { slug: _slug, ...legacy } = f.directory.artists[0];
+  f.manifest.files.artists = f.dataset({ ...f.directory, artists: [legacy] });
+  await preparePublicMusic(f.store, f.options);
+  assert.deepEqual(await readJson(f.store, "manifest.json"), f.manifest);
 });

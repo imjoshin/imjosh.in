@@ -1,12 +1,12 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { resolveArtistPage } from "../src/lib/music/artist-page-data.ts";
+import { resolveArtistPage, resolveArtistRoute } from "../src/lib/music/artist-page-data.ts";
 import { readPublicArtistData } from "../src/lib/music/artist-runtime.ts";
 import type { ArtistReader } from "../src/lib/music/artist-data.ts";
 import { createArtistCollectionCache } from "../src/lib/music/artist-data.ts";
 import type { MusicArtistDirectory, MusicArtistSummary } from "../src/lib/music/types.ts";
 
-const artist = (id: string, name: string): MusicArtistSummary => ({ id: id.repeat(24), name, genres: [], image: null, url: null, plays: 1, rank: 1 });
+const artist = (id: string, name: string): MusicArtistSummary => ({ id: id.repeat(24), slug: name.toLowerCase().replaceAll(" ", "-"), name, genres: [], image: null, url: null, plays: 1, rank: 1 });
 const saved = artist("a", "Prebuilt artist"), added = artist("b", "Newly published artist");
 const file = `datasets/${"c".repeat(24)}.json`;
 function liveReader() {
@@ -23,6 +23,7 @@ function liveReader() {
 test("prebuilt artists retain their saved metadata without a runtime lookup", async () => {
   const { read, reads } = liveReader();
   assert.equal(await resolveArtistPage(saved.id, [saved], read), saved);
+  assert.equal(await resolveArtistRoute(saved.slug!, [saved], read), saved);
   assert.deepEqual(reads, []);
 });
 
@@ -32,21 +33,30 @@ test("a public artist absent from the build snapshot resolves through the latest
   assert.deepEqual(reads, ["manifest.json", file]);
 });
 
-test("unknown IDs return no page and malformed IDs never query the public store", async () => {
+test("a new canonical slug resolves from the live directory without changing its stable profile ID", async () => {
+  const { read, reads } = liveReader();
+  assert.equal(await resolveArtistRoute(added.slug!, [saved], read), added);
+  assert.deepEqual(reads, ["manifest.json", file]);
+});
+
+test("unknown IDs and slugs return no page and malformed segments never query the public store", async () => {
   const { read, reads } = liveReader();
   assert.equal(await resolveArtistPage("d".repeat(24), [saved], read), null);
+  assert.equal(await resolveArtistRoute("unknown-artist", [saved], read), null);
   reads.length = 0;
   for (const id of ["", "../private", "not-an-id", "b".repeat(25), "B".repeat(24)]) assert.equal(await resolveArtistPage(id, [saved], read), null);
+  for (const id of ["", "../private", "-artist", "artist-", "artist--name", "ARTIST", "日本語", "B".repeat(24)]) assert.equal(await resolveArtistRoute(id, [saved], read), null);
   assert.deepEqual(reads, []);
 });
 
 test("an unavailable public directory propagates its error instead of producing a false 404", async () => {
   const unavailable = new Error("Public store temporarily unavailable");
   await assert.rejects(resolveArtistPage(added.id, [saved], async () => { throw unavailable; }), error => error === unavailable);
+  await assert.rejects(resolveArtistRoute(added.slug!, [saved], async () => { throw unavailable; }), error => error === unavailable);
 });
 
 test("the runtime reader rejects private and arbitrary filenames before accessing storage", async () => {
-  for (const key of ["raw/history.json", "catalog/artist_images.json", "secrets/spotify.json", "../manifest.json", "datasets/not-a-hash.json"]) await assert.rejects(readPublicArtistData(key), /Invalid public artist filename/);
+  for (const key of ["raw/history.json", "catalog/artist_images.json", "state/artist-slugs.json", "secrets/spotify.json", "../manifest.json", "datasets/not-a-hash.json"]) await assert.rejects(readPublicArtistData(key), /Invalid public artist filename/);
 });
 
 test("a newly published artist bypasses a recent browser collection that does not contain its ID", async () => {

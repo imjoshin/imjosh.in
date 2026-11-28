@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { cache } from "react";
 import { validateArtistDirectory } from "./artist-data.ts";
 import type { MusicArtistDirectory } from "./types.ts";
-import { resolveArtistPage } from "./artist-page-data.ts";
+import { resolveArtistRoute } from "./artist-page-data.ts";
 import { readPublicArtistData } from "./artist-runtime.ts";
 
 // Read only approved public aggregates. Never fall back to the private archive.
@@ -16,7 +16,7 @@ export const savedArtistPages = cache(async () => {
   return directory ? validateArtistDirectory(directory).artists : [];
 });
 
-export const artistPage = cache(async (id: string) => resolveArtistPage(id, await savedArtistPages(), readPublicArtistData));
+export const artistPage = cache(async (segment: string) => resolveArtistRoute(segment, await savedArtistPages(), readPublicArtistData));
 
 export const savedArtistImages = cache(async (): Promise<Record<string, string>> => {
   try { return JSON.parse(await readFile(join(process.cwd(), "public/music/social.json"), "utf8")); }

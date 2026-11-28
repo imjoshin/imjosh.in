@@ -1,3 +1,5 @@
+import { isArtistDetailPath } from "./music/artist-routes.ts";
+
 export type AnalyticsParams = Record<string, string | number | boolean | undefined>;
 export type AnalyticsEvent =
   | "page_view" | "navigation_click" | "outbound_click" | "social_click" | "scroll_depth"
@@ -22,17 +24,17 @@ const routeTitles: Record<string, string> = {
   "/uses": "Uses | Josh Johnson",
   "/music": "Music | Josh Johnson",
   "/music/artists": "Artists | Josh Johnson",
-  "/music/artists/:id": "Artist listening history | Josh Johnson",
+  "/music/artists/:artist": "Artist listening history | Josh Johnson",
   "/resume": "Resume | Josh Johnson",
 };
 export function analyticsPageTitle(pathname: string) {
   const path = pathname.replace(/\/$/, "") || "/";
   if (routeTitles[path]) return routeTitles[path];
-  if (/^\/music\/artists\/[a-f0-9]{24}$/.test(path)) {
+  if (isArtistDetailPath(path)) {
     // The destination's server-rendered title is available at the URL commit,
     // even when Next.js has not updated document.title yet.
     const page = document.querySelector?.<HTMLElement>("main[data-analytics-page-path]");
-    return page?.dataset.analyticsPagePath?.replace(/\/$/, "") === path && page.dataset.analyticsPageTitle || routeTitles["/music/artists/:id"];
+    return page?.dataset.analyticsPagePath?.replace(/\/$/, "") === path && page.dataset.analyticsPageTitle || routeTitles["/music/artists/:artist"];
   }
   return document.title;
 }

@@ -1,5 +1,6 @@
 import { readArtistCollection, type ArtistReader } from "./artist-data.ts";
 import type { MusicArtistSummary } from "./types.ts";
+import { isArtistId, isArtistSlug } from "./artist-routes.ts";
 
 export async function resolveArtistPage(id: string, saved: MusicArtistSummary[], read: ArtistReader) {
   if (!/^[a-f0-9]{24}$/.test(id)) return null;
@@ -9,4 +10,15 @@ export async function resolveArtistPage(id: string, saved: MusicArtistSummary[],
   // Availability errors propagate; they must not become a cached false 404.
   const collection = await readArtistCollection(read);
   return collection.directory.artists.find(artist => artist.id === id) || null;
+}
+
+// Keep the ID resolver independent so both legacy and newly published IDs retain
+// their existing fallback behavior. Slugs resolve only from assigned public URLs.
+export async function resolveArtistRoute(segment: string, saved: MusicArtistSummary[], read: ArtistReader) {
+  if (isArtistId(segment)) return resolveArtistPage(segment, saved, read);
+  if (!isArtistSlug(segment)) return null;
+  const artist = saved.find(artist => artist.slug === segment);
+  if (artist) return artist;
+  const collection = await readArtistCollection(read);
+  return collection.directory.artists.find(artist => artist.slug === segment) || null;
 }

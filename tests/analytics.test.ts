@@ -75,7 +75,7 @@ test("pageviews deduplicate hydration and filters, preserve history, and attribu
     assert.equal(expansion.method, method);
   }
   assert.equal(events("page_view").length, directoryViews, "artist pagination does not add visits");
-  address.pathname = `/music/artists/${"a".repeat(24)}/`; address.href = `https://imjosh.in${address.pathname}?query=never-send-this`;
+  address.pathname = "/music/artists/artist-one/"; address.href = `https://imjosh.in${address.pathname}?query=never-send-this`;
   artistPage = { dataset: { analyticsPagePath: address.pathname, analyticsPageTitle: "Artist one listening history | Josh Johnson" } };
   trackPageView(address.pathname);
   assert.equal(events("page_view").at(-1)?.page_title, artistPage.dataset.analyticsPageTitle);
@@ -85,7 +85,7 @@ test("pageviews deduplicate hydration and filters, preserve history, and attribu
   trackPageView(address.pathname);
   assert.equal(events("page_view").length, views, "query-only changes do not add pageviews");
   const firstArtist = address.pathname;
-  address.pathname = `/music/artists/${"b".repeat(24)}/`; address.href = `https://imjosh.in${address.pathname}`;
+  address.pathname = "/music/artists/artist-two/"; address.href = `https://imjosh.in${address.pathname}`;
   // A stale page/title must not attribute the next artist to the previous artist.
   trackPageView(address.pathname);
   assert.equal(events("page_view").length, views + 1, "different artist routes count separately");

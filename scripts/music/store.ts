@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, readdir, rename, copyFile, stat, rm } from "node:fs/promises";
+import { readFile, writeFile, mkdir, readdir, rename, copyFile, stat, rm, open, unlink } from "node:fs/promises";
 import { createReadStream, createWriteStream, openAsBlob } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { Readable, Transform } from "node:stream";
@@ -28,6 +28,15 @@ export async function invalidateMusicHistory(store: MusicStore) {
 export function localStore(root = resolve(".music")): MusicStore {
   const path = (key: string) => { const target = resolve(root, key); const rel = relative(root, target); if (!rel || rel.startsWith("..") || /^[A-Za-z]:/.test(rel)) throw new Error("Invalid music storage key"); return target; };
   return {
+    async acquireLock(key) {
+      const target = path(key); await mkdir(dirname(target), { recursive: true });
+      // Keep local locks exclusive until release. Never steal a live process's
+      // lock on a timer; after a crash an abandoned local lock needs removing.
+      let handle;
+      try { handle = await open(target, "wx"); }
+      catch (error) { if ((error as NodeJS.ErrnoException).code === "EEXIST") return null; throw error; }
+      return async () => { await handle.close(); await unlink(target); };
+    },
     filePath: path,
     async setFile(key, filename) { const target = path(key); await mkdir(dirname(target), { recursive: true }); const temp = `${target}.${process.pid}.tmp`; await copyFile(filename, temp); await rename(temp, target); },
     async getStream(key) { try { await stat(path(key)); return Readable.toWeb(createReadStream(path(key))) as ReadableStream<Uint8Array>; } catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return null; throw error; } },

@@ -10,7 +10,7 @@ import { spotifyHistoryFingerprint, type SpotifyRecentPage } from "./history-fin
 
 export const HISTORY_FINGERPRINT_FILE = "state/fingerprint.json";
 export const RECENT_HISTORY_MAX_AGE_MS = 90000;
-const publicationRevision = digest(JSON.stringify({ version: 1, deploy: process.env.DEPLOY_ID || null, genres: savedArtistGenres }));
+const publicationRevision = digest(JSON.stringify({ version: 2, deploy: process.env.DEPLOY_ID || null, genres: savedArtistGenres }));
 
 interface HistoryFingerprint {
   version: 1;
