@@ -1,12 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { readMusicPlayback, type MusicJsonReader } from "@/lib/music/collection";
 import type { MusicPlaybackSnapshot } from "@/lib/music/types";
 
-export function useMusicPlayback() {
+export const MusicPlaybackContext = createContext<MusicPlaybackSnapshot | null>(null);
+export const MusicPlaybackEntitiesContext = createContext<((file: string) => void) | null>(null);
+
+export function useMusicPlayback() { return useContext(MusicPlaybackContext); }
+
+/** Share hover details without subscribing artist pages to playback updates. */
+export function useMusicPlaybackEntities(entitiesFile?: string) {
+  const setEntitiesFile = useContext(MusicPlaybackEntitiesContext);
+  useEffect(() => { if (entitiesFile) setEntitiesFile?.(entitiesFile); }, [entitiesFile, setEntitiesFile]);
+}
+
+export function useMusicPlaybackPolling(enabled: boolean) {
   const [playback, setPlayback] = useState<MusicPlaybackSnapshot | null>(null);
   useEffect(() => {
+    if (!enabled) return;
     let generation = 0;
     let controller: AbortController | null = null;
     const useApi = location.hostname === "imjosh.in" || location.hostname.endsWith(".netlify.app");
@@ -32,6 +44,6 @@ export function useMusicPlayback() {
     const online = () => { void refresh(); };
     document.addEventListener("visibilitychange", visible); addEventListener("online", online);
     return () => { ++generation; controller?.abort(); clearInterval(interval); document.removeEventListener("visibilitychange", visible); removeEventListener("online", online); };
-  }, []);
+  }, [enabled]);
   return playback;
 }

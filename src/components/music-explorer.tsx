@@ -7,11 +7,10 @@ import { MusicSoundtrackChart } from "./music-soundtrack-chart";
 import { HourlyChart, ListeningChart, WeekdayChart } from "./music-history-charts";
 import { MusicNumber, useMusicListMotion } from "./music-motion";
 import { MusicArtists, MusicHoverProvider, MusicLink } from "./music-entity-link";
-import { MusicNowPlaying } from "./music-now-playing";
 import { findMusicArtistPhoto, MusicArtistBackground } from "./music-artist-background";
 import { MusicPeriodFilter } from "./music-period-filter";
 import { useMusicCollection } from "./use-music-collection";
-import { useMusicPlayback } from "./use-music-playback";
+import { useMusicPlayback, useMusicPlaybackEntities } from "./use-music-playback";
 import { spotifyEntityUrl } from "@/lib/music/entity-links";
 import { musicPlaceholderStyle } from "@/lib/music/placeholder";
 import { MusicArtistHistory } from "./music-artist-history";
@@ -57,6 +56,7 @@ export function MusicExplorer({ initialManifest, initialData, initialSpotify, in
   const [tab, setTab] = useState<"tracks" | "artists" | "albums">("tracks");
   const { manifest, data, spotify, soundtrack, artistHistory, recommendations, error, loading, api, ready } = useMusicCollection({ manifest: initialManifest, data: initialData, spotify: initialSpotify, soundtrack: initialSoundtrack, artistHistory: initialArtistHistory, recommendations: initialRecommendations }, period);
   const playback = useMusicPlayback();
+  useMusicPlaybackEntities(manifest?.files.entities);
   const [headerHeight, setHeaderHeight] = useState<number | null>(null);
   const historyHeading = useRef<HTMLDivElement>(null);
   const historyFilters = useRef<HTMLDivElement>(null);
@@ -173,6 +173,5 @@ export function MusicExplorer({ initialManifest, initialData, initialSpotify, in
     </section>
     {spotify?.playlists.length ? <section data-analytics-view="playlists" aria-labelledby="music-playlists-title"><p className="music-label">Mixtapes, more or less</p><h2 id="music-playlists-title" className="mt-2 font-display text-[42px]">In the <em className="text-accent">collection.</em></h2><div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{spotify.playlists.slice(0, 9).map((p, index) => <a data-analytics-hover="music" data-analytics-item-type="playlist" data-analytics-item-name={p.name} data-analytics-item-rank={index + 1} data-analytics-item-slot="playlist" key={p.id} className="panel flex items-center gap-4 rounded-[18px] p-4 hover:border-accent" href={p.url} target="_blank" rel="noopener noreferrer"><span className="music-playlist-icon" aria-hidden="true">♫</span><span className="min-w-0"><span className="block truncate font-medium">{p.name}</span><span className="mt-1 block text-[13px] text-muted"><MusicNumber value={p.tracks} /> tracks · Spotify</span></span><span className="sr-only"> (opens in a new tab)</span></a>)}</div></section> : null}
     <noscript><p className="panel rounded-[20px] p-5">This is the saved music collection. Enable JavaScript to explore other periods.</p></noscript>
-    <MusicNowPlaying snapshot={playback} artistImages={[...artistImages, ...(playback?.artistImages || [])]} />
   </MusicHoverProvider>;
 }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { artistFile, readArtistCollection, readArtistProfile, type ArtistCollection } from "@/lib/music/artist-data";
 import type { MusicArtistProfile } from "@/lib/music/types";
+import { useMusicPlaybackEntities } from "./use-music-playback";
 
 const files = new Map<string, Promise<unknown>>();
 let cached: ArtistCollection | null = null, pending: Promise<ArtistCollection> | null = null, checkedAt = 0;
@@ -29,6 +30,7 @@ async function collection(force = false) {
 }
 export function useArtistCollection() {
   const [data, setData] = useState<ArtistCollection | null>(null), [error, setError] = useState(false);
+  useMusicPlaybackEntities(data?.manifest.files.entities);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     let active = true;

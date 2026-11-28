@@ -276,9 +276,9 @@ html[data-pew-mode]:has(.home-page) :is(a, summary, .theme-toggle) { cursor: poi
 @keyframes music-toast-song-away { to { opacity: 0; } }
 @keyframes music-toast-song-arrive { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 767px) {
-  .music-page { --music-mobile-edge-gap: 2px; }
+  .music-page, .music-now-playing-region { --music-mobile-edge-gap: 2px; }
   /* Reserve scroll clearance until the fixed toast finishes leaving. */
-  .music-page:has(.music-now-playing) { padding-bottom: calc(12rem + env(safe-area-inset-bottom, 0px)); }
+  body:has(.music-now-playing-region:not([hidden]) .music-now-playing) .music-page { padding-bottom: calc(12rem + env(safe-area-inset-bottom, 0px)); }
   /* Let Chrome track its moving gesture area without JS viewport compensation. */
   .music-now-playing-region { left: calc(env(safe-area-inset-left, 0px) + var(--music-mobile-edge-gap)); right: calc(env(safe-area-inset-right, 0px) + var(--music-mobile-edge-gap)); bottom: calc(env(safe-area-inset-bottom, 0px) + var(--music-mobile-edge-gap)); width: auto; }
   .music-now-playing { border-radius: 20px; }
