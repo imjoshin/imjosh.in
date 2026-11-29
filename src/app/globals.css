@@ -236,6 +236,9 @@ html[data-pew-mode]:has(.home-page) :is(a, summary, .theme-toggle) { cursor: poi
 .music-last-tracks-swipe { display: none; }
 @keyframes music-last-track-arrive { from { opacity: 0; transform: translateX(calc(-100% - var(--recent-gap))); } to { opacity: 1; transform: translateX(0); } }
 @keyframes music-last-track-away { to { opacity: 0; transform: translateX(calc(100% + var(--recent-gap))); } }
+@media (min-width: 1024px) {
+  .music-last-tracks-viewport { overflow-x: hidden; }
+}
 @media (max-width: 1023px) {
   .music-album-viewport, .music-last-tracks-viewport { --recent-width: calc((100cqi - 3 * var(--recent-gap)) / 4); overflow-x: auto; }
   .music-last-tracks-swipe { display: block; }
