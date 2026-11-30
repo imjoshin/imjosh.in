@@ -1,4 +1,4 @@
-import savedArtistGenres from "../../content/artist_genres.json" with { type: "json" };
+import publication from "./publication-revision.generated.json" with { type: "json" };
 import { digest } from "../../src/lib/music/normalize.ts";
 import type { MusicManifest } from "../../src/lib/music/types.ts";
 import { HISTORY_INPUT_REVISION_FILE, readJson, writeJson, type MusicStore } from "./store.ts";
@@ -10,7 +10,7 @@ import { spotifyHistoryFingerprint, type SpotifyRecentPage } from "./history-fin
 
 export const HISTORY_FINGERPRINT_FILE = "state/fingerprint.json";
 export const RECENT_HISTORY_MAX_AGE_MS = 90000;
-const publicationRevision = digest(JSON.stringify({ version: 3, deploy: process.env.DEPLOY_ID || null, genres: savedArtistGenres }));
+const publicationRevision = publication.revision;
 
 interface HistoryFingerprint {
   version: 1;

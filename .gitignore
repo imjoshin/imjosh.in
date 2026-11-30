@@ -16,3 +16,4 @@ playwright-report/
 public/music/
 content/artist_genres.json.lock
 content/artist_genres.json.*.tmp
+scripts/music/publication-revision.generated.json

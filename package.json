@@ -9,12 +9,16 @@
     "node": ">=24.0.0"
   },
   "scripts": {
+    "predev": "node scripts/music-publication-revision.mjs",
     "dev": "next dev --hostname 127.0.0.1",
+    "prebuild": "node scripts/music-publication-revision.mjs",
     "build": "npm run music:prepare && npm run generate:social && node scripts/build-next.mjs && node scripts/finalize-export.mjs",
     "generate:social": "node scripts/generate-social.mjs",
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit",
+    "pretypecheck": "node scripts/music-publication-revision.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "pretest": "node scripts/music-publication-revision.mjs",
     "check": "npm run typecheck && npm test",
     "music:auth": "node --experimental-strip-types scripts/music.ts auth",
     "music:import": "node --experimental-strip-types scripts/music.ts import",
