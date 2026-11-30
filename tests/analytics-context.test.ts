@@ -126,3 +126,20 @@ test("artist experiment links preserve active-year and scatter inspection contex
   const song = analyticsContext(node(analyticsDataAttributes(musicInspectionContext(scatter, { kind: "track", name: "Song", artists: ["Artist"] }, "touch"))));
   assert.equal(song.period, "all"); assert.equal(song.chart, "artist_obsessions"); assert.equal(song.bucket, "song-key"); assert.equal(song.item_group, "profile-id");
 });
+
+test("featured binge chart inspection keeps the selected track context", () => {
+  const section = node({ "data-analytics-view": "featured_binges", "data-analytics-period": "all" });
+  const row = node({ "data-analytics-item-rank": 2 }, section);
+  const chart = node({ "data-analytics-chart": "binge_score", "data-analytics-metric": "binge_score", "data-analytics-item-type": "track", "data-analytics-item-name": "Song", "data-analytics-item-artists": "Artist", "data-analytics-method": "keyboard" }, row);
+  const tip = node({ "data-analytics-inspect": "chart", "data-analytics-bucket": "2024-01-01", "data-analytics-item-group": "track-key" }, chart);
+  assert.deepEqual(analyticsContext(tip), { section: "featured_binges", chart: "binge_score", metric: "binge_score", period: "all", bucket: "2024-01-01", item_type: "track", item_name: "Song", item_artists: "Artist", item_rank: 2, item_group: "track-key", method: "keyboard" });
+});
+
+test("artist binge inspections retain the artist section and displayed recording", () => {
+  const profile = node({ "data-analytics-item-type": "artist", "data-analytics-item-name": "Artist", "data-analytics-period": "all" });
+  const section = node({ "data-analytics-view": "artist_binges" }, profile);
+  const row = node({ "data-analytics-item-rank": 2, "data-analytics-item-group": "track-key" }, section);
+  const chart = node({ "data-analytics-chart": "artist_binge_score", "data-analytics-metric": "binge_score", "data-analytics-item-type": "track", "data-analytics-item-name": "Song", "data-analytics-item-artists": "Artist", "data-analytics-method": "keyboard" }, row);
+  const tip = node({ "data-analytics-inspect": "chart", "data-analytics-bucket": "2024-01-01" }, chart);
+  assert.deepEqual(analyticsContext(tip), { section: "artist_binges", chart: "artist_binge_score", metric: "binge_score", period: "all", bucket: "2024-01-01", item_type: "track", item_name: "Song", item_artists: "Artist", item_rank: 2, item_group: "track-key", method: "keyboard" });
+});

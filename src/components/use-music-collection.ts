@@ -11,7 +11,7 @@ export function useMusicCollection(initial: MusicCollection, period: string) {
   const cache = useRef<Map<string, unknown> | null>(null);
   if (!cache.current) {
     cache.current = new Map();
-    for (const [key, value] of [[`all/${initial.data?.period}`, initial.data], ["spotify", initial.spotify], [`all/soundtrack/${initial.soundtrack?.period}`, initial.soundtrack], ["artist-history", initial.artistHistory], ["recommendations", initial.recommendations]] as const) if (value && initial.manifest?.files[key]) cache.current.set(initial.manifest.files[key], value);
+    for (const [key, value] of [[`all/${initial.data?.period}`, initial.data], ["spotify", initial.spotify], [`all/soundtrack/${initial.soundtrack?.period}`, initial.soundtrack], ["artist-history", initial.artistHistory], ["recommendations", initial.recommendations], ["binges", initial.binges]] as const) if (value && initial.manifest?.files[key]) cache.current.set(initial.manifest.files[key], value);
   }
   const controller = useRef<AbortController | null>(null), generation = useRef(0);
   useLayoutEffect(() => {
@@ -41,6 +41,7 @@ export function useMusicCollection(initial: MusicCollection, period: string) {
       if (token !== generation.current || selection.current !== selected) return;
       // Keep the bundled recommendations until an older publisher supplies the new dataset.
       if (!next.manifest?.files.recommendations) next.recommendations = latest.current.recommendations ?? null;
+      if (!next.manifest?.files.binges) next.binges = latest.current.binges ?? null;
       latest.current = next; setCollection(next); setError(false); setReady(true);
       cacheMusicSpotify(next.spotify);
     } catch {

@@ -2,7 +2,7 @@
 
 import { ScrollView } from "./scroll-view";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { type MusicArtistHistoryDataset, type MusicDataset, type MusicEntityKind, type MusicManifest, type MusicRecentTrack, type MusicRecommendationsDataset, type MusicSoundtrackDataset, type RankedMusic, type SpotifySnapshot } from "@/lib/music/types";
+import { type MusicBingeDataset, type MusicArtistHistoryDataset, type MusicDataset, type MusicEntityKind, type MusicManifest, type MusicRecentTrack, type MusicRecommendationsDataset, type MusicSoundtrackDataset, type RankedMusic, type SpotifySnapshot } from "@/lib/music/types";
 import { MusicSwap } from "./music-swap";
 import { MusicSoundtrackChart } from "./music-soundtrack-chart";
 import { HourlyChart, ListeningChart, WeekdayChart } from "./music-history-charts";
@@ -15,6 +15,7 @@ import { useMusicPlayback, useMusicPlaybackEntities } from "./use-music-playback
 import { spotifyEntityUrl } from "@/lib/music/entity-links";
 import { musicPlaceholderStyle } from "@/lib/music/placeholder";
 import { MusicArtistHistory } from "./music-artist-history";
+import { MusicBinges } from "./music-binges";
 import { MusicLastTracks } from "./music-last-tracks";
 import { MusicRecommendations } from "./music-recommendations";
 import { trackEvent } from "@/lib/analytics";
@@ -50,12 +51,12 @@ function Rotation({ items }: { items: RankedMusic[] }) {
   </article>)}</div></div></ScrollView>;
 }
 
-interface Props { initialManifest: MusicManifest | null; initialData: MusicDataset | null; initialSpotify: SpotifySnapshot | null; initialSoundtrack: MusicSoundtrackDataset | null; initialArtistHistory: MusicArtistHistoryDataset | null; initialRecommendations: MusicRecommendationsDataset | null; initialRecentTracks: MusicRecentTrack[] }
-export function MusicExplorer({ initialManifest, initialData, initialSpotify, initialSoundtrack, initialArtistHistory, initialRecommendations, initialRecentTracks }: Props) {
+interface Props { initialManifest: MusicManifest | null; initialData: MusicDataset | null; initialSpotify: SpotifySnapshot | null; initialSoundtrack: MusicSoundtrackDataset | null; initialArtistHistory: MusicArtistHistoryDataset | null; initialRecommendations: MusicRecommendationsDataset | null; initialBinges: MusicBingeDataset | null; initialRecentTracks: MusicRecentTrack[] }
+export function MusicExplorer({ initialManifest, initialData, initialSpotify, initialSoundtrack, initialArtistHistory, initialRecommendations, initialBinges, initialRecentTracks }: Props) {
   const [period, setPeriod] = useState("365d");
   const [pendingChart, setPendingChart] = useState<"favorites" | null>(null);
   const [tab, setTab] = useState<"tracks" | "artists" | "albums">("tracks");
-  const { manifest, data, spotify, soundtrack, artistHistory, recommendations, error, loading, api, ready } = useMusicCollection({ manifest: initialManifest, data: initialData, spotify: initialSpotify, soundtrack: initialSoundtrack, artistHistory: initialArtistHistory, recommendations: initialRecommendations }, period);
+  const { manifest, data, spotify, soundtrack, artistHistory, recommendations, binges, error, loading, api, ready } = useMusicCollection({ manifest: initialManifest, data: initialData, spotify: initialSpotify, soundtrack: initialSoundtrack, artistHistory: initialArtistHistory, recommendations: initialRecommendations, binges: initialBinges }, period);
   const playback = useMusicPlayback();
   useMusicPlaybackEntities(manifest?.files.entities);
   const [headerHeight, setHeaderHeight] = useState<number | null>(null);
@@ -154,6 +155,7 @@ export function MusicExplorer({ initialManifest, initialData, initialSpotify, in
     {provider && <section data-analytics-view="heavy_rotation" data-analytics-period="spotify_short_term" aria-labelledby="music-lately-title"><div className="mb-5"><p className="music-label">The current mix</p><h2 id="music-lately-title" className="mt-2 font-display text-[42px] leading-none">Heavy <em className="text-accent">rotation.</em></h2></div><Rotation items={provider.tracks} /><p className="mt-4 text-[13px] text-muted">Spotify’s affinity rankings.</p></section>}
 
     <MusicLastTracks tracks={playback?.recentTracks ?? initialRecentTracks} />
+    <MusicBinges data={binges ?? null} />
     <MusicArtistHistory data={artistHistory} />
     <section aria-labelledby="music-history-title" className="music-history flex min-w-0 flex-col gap-6"><div ref={historyHeading}><p className="music-label">The bigger picture</p><h2 id="music-history-title" className="mt-2 font-display text-[42px] leading-none">Listening <em className="text-accent">history.</em></h2></div><div ref={historyFilters} className="music-history-filters" data-stuck={filtersStuck || undefined} role="group" aria-label="Filter listening history" style={headerHeight === null ? undefined : { "--music-header-offset": `${headerHeight}px` } as CSSProperties}><MusicPeriodFilter period={period} periods={manifest?.periods || ["all", "30d", "365d"]} onChange={filter} /></div>
       <div className="flex w-full min-w-0 flex-col gap-6"><div aria-live="polite" className={error || !loading && !stats?.plays ? "text-[13px] text-muted" : "sr-only"}>{loading ? "Loading listening history…" : error ? "The latest update is unavailable. Showing the saved collection." : stats?.plays ? `Showing listening history for ${periodLabels[current?.period || period] || period}.` : "Historical imports are being collected. The archive will grow as new plays arrive."}</div>

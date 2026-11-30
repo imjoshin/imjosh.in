@@ -320,3 +320,11 @@ export interface MusicPlaybackSnapshot {
   recentTracks?: MusicRecentTrack[];
   track: { key: string; name: string; artists: string[]; album: string | null; url: string | null; image: string | null } | null;
 }
+
+/** Public 30-day aggregates from eligible historical Spotify exports. */
+export interface MusicBinge {
+  key: string; name: string; artists: string[]; image: string | null; url: string | null;
+  bingeStart: string; bingeScore: number; afterScore: number;
+  buckets: { start: string; score: number; plays: number; skips: number }[];
+}
+export interface MusicBingeDataset { version: 1; period: "all"; tracks: MusicBinge[] }

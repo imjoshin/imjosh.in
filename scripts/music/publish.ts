@@ -1,3 +1,5 @@
+import { aggregateBinges } from "../../src/lib/music/binges.ts";
+import { spotifyListen } from "../../src/lib/music/normalize.ts";
 import { aggregateMusic } from "../../src/lib/music/aggregate.ts";
 import { aggregateSoundtrackSongs, aggregateSoundtrack } from "../../src/lib/music/soundtrack.ts";
 import { aggregateArtistHistory } from "../../src/lib/music/artist-history.ts";
@@ -151,6 +153,36 @@ export async function publishMusic(privateStore: MusicStore, publicStore: MusicS
     }
   }
   await immutable("recommendations", recommendations);
+  // Load only referenced parsed exports. Raw end reasons never enter public data.
+  let binges: ReturnType<typeof aggregateBinges> | null = null;
+  try {
+    const references = new Set(verifiedRows.filter(row => row.source === "extended-export" && row.platform === "spotify").map(row => row.rawRef));
+    const reasons = new Map<string, string>();
+    for (const reference of references) {
+      const saved = await readJson<{ data: unknown }>(privateStore, `imports/${digest(reference)}.json.gz`);
+      if (!saved || !Array.isArray(saved.data)) throw new Error("Spotify export metadata unavailable");
+      for (const row of saved.data) {
+        if (!row || typeof row !== "object" || typeof row.reason_end !== "string") continue;
+        const listen = spotifyListen(row, reference);
+        if (listen) reasons.set(listen.id, row.reason_end);
+      }
+    }
+    binges = aggregateBinges(verifiedRows, reasons, now);
+    for (const track of binges.tracks) {
+      const entity = entities.entities[track.key];
+      const artistImage = track.artists.map(name => entities.entities[musicEntityKey("artist", name)]?.image).find(image => spotifyImage(image));
+      track.image = spotifyImage(entity?.image) || spotifyImage(track.image) || spotifyImage(artistImage) || null;
+      track.url = entity?.url || track.url;
+    }
+    await immutable("binges", binges);
+  } catch {
+    // Optional historical metadata must not interrupt the rest of publication.
+    if (previous?.files.binges && /^datasets\/[a-f0-9]{24}\.json$/.test(previous.files.binges)) {
+      manifest.files.binges = previous.files.binges;
+      binges = await readJson<ReturnType<typeof aggregateBinges>>(publicStore, previous.files.binges).catch(() => null);
+    }
+  }
+
   const artistHistory = aggregateArtistHistory(verifiedRows, now);
   for (const group of artistHistory.groups) for (const artist of group.artists) {
     const entity = entities.entities[musicEntityKey("artist", artist.name)];
@@ -214,6 +246,7 @@ export async function publishMusic(privateStore: MusicStore, publicStore: MusicS
     if (entity?.album) include({ kind: "album", name: entity.album, artists: entity.albumArtists?.length ? entity.albumArtists : ref.artists });
   }
   for (const ref of favorites) include(ref);
+  for (const track of binges?.tracks || []) include({ kind: "track", ...track });
   for (const artist of recommendations.artists) {
     include({ kind: "artist", name: artist.name });
     for (const track of artist.tracks) include({ kind: "track", ...track });

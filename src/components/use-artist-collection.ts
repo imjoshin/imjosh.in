@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { artistFile, createArtistCollectionCache, readArtistProfile, type ArtistCollection } from "@/lib/music/artist-data";
-import type { MusicArtistProfile } from "@/lib/music/types";
+import type { MusicArtistProfile, MusicBingeDataset } from "@/lib/music/types";
 import { useMusicPlaybackEntities } from "./use-music-playback";
 
 const files = new Map<string, Promise<unknown>>();
@@ -49,4 +49,16 @@ export function useArtistProfile(data: ArtistCollection | null, id: string) {
   }, [data, file, id, revision]);
   const profile = loaded?.profile.id === id ? loaded.profile : null;
   return { profile, collection: profile ? loaded!.collection : null, error, retry: () => { if (file) files.delete(file); setRevision(value => value + 1); } };
+}
+
+export function useArtistBinges(file: string | undefined, enabled: boolean) {
+  const [loaded, setLoaded] = useState<{ file: string; data: MusicBingeDataset } | null>(null);
+  useEffect(() => {
+    let active = true;
+    if (enabled && file && artistFile(file)) void read<MusicBingeDataset>(file).then(data => {
+      if (active && data?.version === 1 && data.period === "all" && Array.isArray(data.tracks)) setLoaded({ file, data });
+    }).catch(() => { /* Optional history must not interrupt the artist profile. */ });
+    return () => { active = false; };
+  }, [file, enabled]);
+  return enabled && loaded && loaded.file === file ? loaded.data : null;
 }
