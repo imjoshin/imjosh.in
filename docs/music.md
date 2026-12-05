@@ -1,5 +1,7 @@
 # Music collection
 
+See [Music architecture](architecture/music.md) for the boundaries between private collection, public datasets, artist routes, and live playback.
+
 ## Artist search and lifetime profiles
 
 The text-only ghost link below recommendations opens `/music/artists/`. Its saved top 50 artists render before JavaScript. The complete `artists` manifest dataset includes every artist with at least one approved recorded play, ranked by plays, measured duration, and normalized identity. Fuse.js runs locally with artist-name weight 0.85, genre weight 0.15, threshold 0.35, accent/case-insensitive token matching across fields, and all query words required. Exact artist-name matches lead. Genres come from the artist's own resolved catalog entry, preserving its order; collaborator genres are not used to label an artist. Search does not request metadata, classify genres, or collect photos. Empty search restores the top 50, and additional results appear in batches of 50 automatically within 600 px of the list bottom. A keyboard-accessible Show more button remains available, including when intersection observation is unavailable. Unmatched searches say “No recorded listens found” because the archive has gaps. The search, visible count, focus target, and scroll position are saved only in per-tab session storage for return navigation, with older saved counts raised to at least 50.

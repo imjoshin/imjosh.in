@@ -1,5 +1,7 @@
 # Site analytics
 
+See [analytics architecture](architecture/site_analytics.md) for how instrumentation, context, and delivery fit together.
+
 Google Analytics 4 uses the **imjosh.in** property in the **imjoshin** account, managed by josh@imjosh.in. [Open Analytics](https://analytics.google.com/analytics/web/?authuser=1#/a333551290p566051714/reports/intelligenthome).
 
 Set `NEXT_PUBLIC_GA_ID` in the Netlify production **builds** environment and in ignored `.env.local` for local builds. Next.js embeds public environment variables at build time, so changing the ID requires rebuilding. `.env.example` lists the available settings. The Google tag loads once after hydration, outside the persistent background and navigation transitions.

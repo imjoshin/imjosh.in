@@ -1,5 +1,12 @@
 # Application source
 
+Read the [site shell](../docs/architecture/site_shell.md) for routing, shared layout, and metadata changes. For changes in shared components or libraries, use the relevant architecture topic.
+
+- [Liquid Chrome](../docs/architecture/liquid_chrome.md) for the canvas, simulation, and input.
+- [Gear timeline](../docs/architecture/gear_timeline.md) for Uses data derivation and interaction.
+- [Music](../docs/architecture/music.md) for public data, artist profiles, and playback.
+- [Site analytics](../docs/architecture/site_analytics.md) for interaction attribution and delivery.
+
 Follow the root instructions and design handoff. Pages and layouts are Server Components unless they need browser APIs. Keep the canvas mounted in the root layout across client navigation. Use semantic headings, native controls, Next.js links for internal navigation, and shared design tokens. Preserve the original chrome shading in `lib/blob.js` while using `lib/blob-physics.ts` for the user-requested independent particle gravity and inertial click bursts.
 
 Inner pages blur the background, ease animation to 4% of homepage speed, and remove pointer listeners. Returning Home clears the blur and eases back up to full speed. Route changes and tab visibility must not reset particle positions or velocities. Keep page entrance animations outside the persistent background and header.

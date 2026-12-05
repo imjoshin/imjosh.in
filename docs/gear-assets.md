@@ -1,5 +1,7 @@
 # Gear product images
 
+See the [gear timeline architecture](architecture/gear_timeline.md) for how inventory and Changes use the gear records.
+
 The product records and per-image source URLs are in `content/uses.ts`. Images are stored locally so the Uses page does not depend on third-party image hosts at runtime. Product photos illustrate the model; confirmed color variants are recorded below. Copyright remains with the respective image owners. Custom PC photos illustrate the named cases; the popover explicitly identifies them as case photos.
 
 The Dell desktop, monitor, keyboard and mouse were used from 2008 until September 2013. Josh remembers a Pentium 4 tower with 256MB RAM but does not recall the exact models. At his request, real Dell products from the period provide approximate model names and photos. `modelApproximate` retains that provenance, and the details explain that the exact model is not recalled. Display names omit the “(approx.)” qualifier at Josh’s request. Peripheral specifications describe the reference products, rather than a confirmed identification of his equipment. The 2008 date retains year precision instead of assigning an acquisition month.

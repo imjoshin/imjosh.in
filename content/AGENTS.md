@@ -1,5 +1,7 @@
 # Content integrity
 
+See the [gear timeline](../docs/architecture/gear_timeline.md) for how gear records become inventory and events. See [listening publication](../docs/architecture/music/listening_publication.md) for how published Music data uses the committed genre catalog.
+
 Josh requested that mixers, lighting equipment, pads or mats, and monitor mounts be excluded from the gear history, including the Cooidea and LZSIG mixers, HumanCentric lights, Ergodriven Topo Mini, and VIVO STAND-V257R.
 
 Josh returned the LG 25UM57 25-inch monitor and requested its removal from the gear history. Do not restore it from the archived prototype records.
